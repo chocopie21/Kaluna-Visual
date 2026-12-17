@@ -1,8 +1,8 @@
 .lanyard-wrapper {
   width: 900px;
-  height: 1100px;
+  height: 1080px;
   position: absolute;
-  top: -150px; /* Shift upward to align card with text */
+  top: -260px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
@@ -17,8 +17,7 @@
   pointer-events: none; /* dynamically toggled via PointerEventController */
 }
 
-@media (max-width: 1150px) {
-  /* Hide from viewport on tablets and mobile where margin space is not available */
+@media (max-width: 1024px) {
   .lanyard-wrapper {
     display: none;
   }

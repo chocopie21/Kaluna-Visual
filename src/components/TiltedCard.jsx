@@ -3,23 +3,23 @@ import { motion, useMotionValue, useSpring } from 'motion/react';
 import './TiltedCard.css';
 
 const springValues = {
-  damping: 30,
-  stiffness: 100,
-  mass: 2
+  damping: 26,
+  stiffness: 140,
+  mass: 1.2
 };
 
 export default function TiltedCard({
   imageSrc,
-  altText = 'Tilted card image',
+  altText = 'Portfolio preview',
   captionText = '',
   containerHeight = '300px',
   containerWidth = '100%',
   imageHeight = '300px',
   imageWidth = '300px',
-  scaleOnHover = 1.1,
-  rotateAmplitude = 14,
-  showMobileWarning = true,
-  showTooltip = true,
+  scaleOnHover = 1.04,
+  rotateAmplitude = 7,
+  showMobileWarning = false,
+  showTooltip = false,
   overlayContent = null,
   posterSrc = '',
   displayOverlayContent = false,
@@ -29,11 +29,11 @@ export default function TiltedCard({
   const videoRef = useRef(null);
 
   const videoSourceUrl = isVideo && imageSrc && !imageSrc.includes('#t=')
-    ? `${imageSrc}#t=0.001`
+    ? `${imageSrc}#t=0.1`
     : imageSrc;
 
-  const x = useMotionValue();
-  const y = useMotionValue();
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
   const rotateX = useSpring(useMotionValue(0), springValues);
   const rotateY = useSpring(useMotionValue(0), springValues);
   const scale = useSpring(1, springValues);
@@ -48,6 +48,7 @@ export default function TiltedCard({
 
   function handleMouse(e) {
     if (!ref.current) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const rect = ref.current.getBoundingClientRect();
     const offsetX = e.clientX - rect.left - rect.width / 2;
@@ -68,10 +69,12 @@ export default function TiltedCard({
   }
 
   function handleMouseEnter() {
-    scale.set(scaleOnHover);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      scale.set(scaleOnHover);
+    }
     opacity.set(1);
     if (isVideo && videoRef.current) {
-      videoRef.current.play().catch((err) => console.log('Video play interrupted', err));
+      videoRef.current.play().catch(() => {});
     }
   }
 
@@ -83,7 +86,11 @@ export default function TiltedCard({
     rotateFigcaption.set(0);
     if (isVideo && videoRef.current) {
       videoRef.current.pause();
-      videoRef.current.currentTime = 0;
+      try {
+        videoRef.current.currentTime = 0.1;
+      } catch {
+        // Ignore seek errors before metadata is ready
+      }
     }
   }
 
@@ -140,7 +147,9 @@ export default function TiltedCard({
             draggable="false"
             style={{
               width: imageWidth,
-              height: imageHeight
+              height: imageHeight,
+              objectFit: 'cover',
+              objectPosition: 'center'
             }}
           />
         )}

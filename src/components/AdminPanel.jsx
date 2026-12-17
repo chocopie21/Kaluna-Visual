@@ -1,5 +1,26 @@
-import React, { useState, useEffect } from 'react';
-import { X, Lock, Plus, List, Trash2, Upload, FileText, CheckCircle2, AlertCircle, Edit2, ArrowLeft, Calendar, User, Cpu, BarChart3, TrendingUp, Smartphone, Globe, Monitor } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { X, Lock, Plus, Trash2, Upload, Edit2, ArrowLeft, Calendar, User, Cpu, TrendingUp, Smartphone, Globe, Monitor } from 'lucide-react';
+
+const normalizeAssetPath = (pathOrObj) => {
+  if (!pathOrObj) return pathOrObj;
+  if (typeof pathOrObj === 'string') {
+    return pathOrObj.startsWith('/uploads/') ? pathOrObj.substring(1) : pathOrObj;
+  }
+  if (typeof pathOrObj === 'object' && pathOrObj.url) {
+    return {
+      ...pathOrObj,
+      url: pathOrObj.url.startsWith('/uploads/') ? pathOrObj.url.substring(1) : pathOrObj.url
+    };
+  }
+  return pathOrObj;
+};
+
+const normalizeProjectList = (list = []) =>
+  list.map((proj) => ({
+    ...proj,
+    mediaUrl: normalizeAssetPath(proj.mediaUrl),
+    gallery: Array.isArray(proj.gallery) ? proj.gallery.map(normalizeAssetPath) : []
+  }));
 
 const isVideoUrl = (url) => {
   if (!url) return false;
@@ -16,7 +37,7 @@ const isYouTubeUrl = (url) => {
 const getYouTubeThumbnail = (url) => {
   if (!url) return '';
   let videoId = '';
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
   const match = url.match(regExp);
   if (match && match[2].length === 11) {
     videoId = match[2];
@@ -36,25 +57,36 @@ const getCategoryLabel = (cat) => {
   return labels[cat] || cat;
 };
 
+const createEmptyAnalytics = () => ({
+  version: 2,
+  totalViews: 0,
+  totalClicks: 0,
+  dailyViews: [0, 0, 0, 0, 0, 0, 0],
+  projectClicks: {},
+  categoryViews: {},
+  deviceShare: { desktop: 0, mobile: 0 },
+  sourceShare: { direct: 0, social: 0, search: 0 }
+});
+
 const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast }) => {
   const [passcode, setPasscode] = useState('');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [activeTab, setActiveTab] = useState('manage'); // 'add' or 'manage'
+  const [activeTab, setActiveTab] = useState('manage'); // 'add', 'manage', or 'analytics'
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
   const [analytics, setAnalytics] = useState(null);
-  const [messages, setMessages] = useState([]);
   
   // Drag and Drop Sorting States
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
+  const localIdCounterRef = useRef(1);
 
   const handleDragStart = (e, index) => {
     setDraggedIndex(index);
     e.dataTransfer.effectAllowed = 'move';
   };
 
-  const handleDragOver = (e, index) => {
+  const handleDragOver = (e) => {
     e.preventDefault();
   };
 
@@ -89,17 +121,21 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
     // Save reordered projects
     try {
       let reorderSuccess = false;
-      try {
-        const res = await fetch('/api/projects/reorder', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(reordered)
-        });
-        if (res.ok) {
-          reorderSuccess = true;
+      if (import.meta.env.DEV) {
+        try {
+          const res = await fetch('./api/projects/reorder', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(reordered)
+          });
+          if (res.ok) {
+            reorderSuccess = true;
+            localStorage.removeItem('local_portfolio_projects');
+            localStorage.removeItem('local_deleted_project_ids');
+          }
+        } catch (err) {
+          console.warn('API reorder call failed, using localStorage fallback', err);
         }
-      } catch (err) {
-        console.warn('API reorder call failed, using localStorage fallback', err);
       }
 
       if (!reorderSuccess) {
@@ -114,151 +150,62 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
     setDraggedIndex(null);
   };
 
-  // Fetch or Seed Analytics
+  // Load Local / Dev Analytics (no fake hardcoded seed data)
   const loadAnalytics = async () => {
     try {
       let data = {};
-      try {
-        const res = await fetch('/api/analytics');
-        if (res.ok) {
-          data = await res.json();
-        }
-      } catch (err) {
-        console.warn('API analytics load failed, using local storage fallback', err);
-      }
-
-      // If empty (no file or first time), load from localStorage or seed
-      if (!data || Object.keys(data).length === 0) {
-        data = JSON.parse(localStorage.getItem('portfolio_analytics') || '{}');
-      }
-
-      // Seed if still empty
-      if (!data || Object.keys(data).length === 0) {
-        const seedProjectClicks = {};
-        projects.forEach((p, idx) => {
-          // Seed with logical click numbers descending based on order
-          seedProjectClicks[p.id] = Math.max(12, 180 - (idx * 35) + Math.floor(Math.random() * 15));
-        });
-
-        data = {
-          totalViews: 1420,
-          totalClicks: Object.values(seedProjectClicks).reduce((a, b) => a + b, 0),
-          dailyViews: [120, 155, 180, 142, 210, 248, 365],
-          projectClicks: seedProjectClicks,
-          categoryViews: {
-            all: 340,
-            photography: 245,
-            videography: 190,
-            design: 120,
-            uiux: 95
-          },
-          deviceShare: { mobile: 58, desktop: 42 },
-          sourceShare: { direct: 45, social: 35, search: 20 }
-        };
-        
-        // Save seed back
-        saveAnalyticsData(data);
-      } else {
-        // Make sure any newly added projects exist in the clicks mapping
-        let updated = false;
-        if (!data.projectClicks) data.projectClicks = {};
-        projects.forEach(p => {
-          if (data.projectClicks[p.id] === undefined) {
-            data.projectClicks[p.id] = Math.floor(Math.random() * 15) + 5;
-            updated = true;
+      if (import.meta.env.DEV) {
+        try {
+          const res = await fetch('./api/analytics');
+          if (res.ok) {
+            data = await res.json();
           }
-        });
-        if (updated) {
-          saveAnalyticsData(data);
+        } catch (err) {
+          console.warn('API analytics load failed, using local storage fallback', err);
         }
       }
 
-      setAnalytics(data);
+      if (!data || Object.keys(data).length === 0) {
+        try {
+          data = JSON.parse(localStorage.getItem('portfolio_analytics') || '{}');
+        } catch {
+          data = {};
+        }
+      }
+
+      if (!data || typeof data !== 'object' || data.version !== 2) {
+        data = {};
+      }
+
+      const empty = createEmptyAnalytics();
+      const normalized = {
+        ...empty,
+        ...data,
+        dailyViews: Array.isArray(data?.dailyViews) && data.dailyViews.length === 7 ? data.dailyViews : empty.dailyViews,
+        projectClicks: data?.projectClicks && typeof data.projectClicks === 'object' ? data.projectClicks : {},
+        categoryViews: data?.categoryViews && typeof data.categoryViews === 'object' ? data.categoryViews : {},
+        deviceShare: { ...empty.deviceShare, ...(data?.deviceShare || {}) },
+        sourceShare: { ...empty.sourceShare, ...(data?.sourceShare || {}) }
+      };
+
+      setAnalytics(normalized);
     } catch (err) {
       console.error('Failed to load analytics', err);
-    }
-  };
-
-  const loadMessages = async () => {
-    try {
-      let data = [];
-      try {
-        const res = await fetch('/api/messages');
-        if (res.ok) {
-          data = await res.json();
-        }
-      } catch (err) {
-        console.warn('API messages load failed, using local storage fallback', err);
-      }
-
-      if (!Array.isArray(data) || data.length === 0) {
-        try {
-          data = JSON.parse(localStorage.getItem('local_messages') || '[]');
-        } catch (e) {
-          data = [];
-        }
-      }
-
-      data.sort((a, b) => new Date(b.date) - new Date(a.date));
-      setMessages(data);
-    } catch (err) {
-      console.error('Failed to load messages', err);
-    }
-  };
-
-  const handleDeleteMessage = async (id) => {
-    if (!window.confirm('Apakah Anda yakin ingin menghapus pesan ini?')) return;
-
-    try {
-      let deleteSuccess = false;
-      try {
-        const res = await fetch('/api/messages/delete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id })
-        });
-        if (res.ok) {
-          deleteSuccess = true;
-        }
-      } catch (err) {
-        console.warn('Could not delete message from server, using local update', err);
-      }
-
-      if (!deleteSuccess) {
-        const localMsgs = JSON.parse(localStorage.getItem('local_messages') || '[]');
-        const updated = localMsgs.filter(m => m.id !== id);
-        localStorage.setItem('local_messages', JSON.stringify(updated));
-      }
-
-      setMessages(prev => prev.filter(m => m.id !== id));
-      addToast('Pesan berhasil dihapus!', 'success');
-    } catch (err) {
-      addToast('Gagal menghapus pesan: ' + err.message, 'error');
-    }
-  };
-
-  const saveAnalyticsData = async (updatedData) => {
-    try {
-      localStorage.setItem('portfolio_analytics', JSON.stringify(updatedData));
-      try {
-        await fetch('/api/analytics', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(updatedData)
-        });
-      } catch (e) {
-        // Silently catch static hosting fallback
-      }
-    } catch (err) {
-      console.error('Failed to save analytics', err);
+      setAnalytics(createEmptyAnalytics());
     }
   };
 
   useEffect(() => {
-    if (isOpen && isAuthenticated) {
-      loadAnalytics();
-      loadMessages();
-    }
+    if (!isOpen || !isAuthenticated) return;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        loadAnalytics();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [isOpen, isAuthenticated, projects]);
 
   // Form State
@@ -272,16 +219,22 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
   const [mediaPreview, setMediaPreview] = useState('');
   const [mediaType, setMediaType] = useState('image');
   const [galleryPreviews, setGalleryPreviews] = useState([]);
-  const [backgroundColor, setBackgroundColor] = useState('');
   const [isDraggingMedia, setIsDraggingMedia] = useState(false);
   const [isDraggingGallery, setIsDraggingGallery] = useState(false);
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [liveUrl, setLiveUrl] = useState('');
 
+  const expectedPasscode = import.meta.env.DEV
+    ? (import.meta.env.VITE_ADMIN_PASSCODE || 'admin123')
+    : (import.meta.env.VITE_ADMIN_PASSCODE || '');
+
   // Login handler
   const handleLogin = (e) => {
     e.preventDefault();
-    const expectedPasscode = import.meta.env.VITE_ADMIN_PASSCODE || 'admin123';
+    if (!expectedPasscode) {
+      addToast('Panel Admin hanya aktif pada mode dev lokal kecuali dikonfigurasi.', 'error');
+      return;
+    }
     if (passcode === expectedPasscode) {
       setIsAuthenticated(true);
       addToast('Login admin berhasil', 'success');
@@ -466,16 +419,15 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
   // Handle start editing project
   const handleStartEdit = (project) => {
     setEditingProject(project);
-    setTitle(project.title);
-    setCategory(project.category);
-    setDescription(project.description);
+    setTitle(project.title || '');
+    setCategory(project.category || 'photography');
+    setDescription(project.description || '');
     setClient(project.client || '');
     setDate(project.date || '');
     setTools(project.tools ? project.tools.join(', ') : '');
     setMediaPreview(project.mediaUrl || '');
     setMediaType(project.mediaType || 'image');
     setMediaFile(null); // Reset new file upload
-    setBackgroundColor(project.backgroundColor || '');
     
     const isYT = project.mediaUrl && (project.mediaUrl.includes('youtube.com') || project.mediaUrl.includes('youtu.be'));
     setYoutubeUrl(isYT ? project.mediaUrl : '');
@@ -540,6 +492,11 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
   // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) {
+      addToast('Harap masukkan judul karya!', 'error');
+      return;
+    }
     if (!mediaFile && !mediaPreview) {
       addToast('Harap unggah media utama!', 'error');
       return;
@@ -564,39 +521,9 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
           fileToUpload = await compressImage(mediaFile);
         }
         const base64Data = await toBase64(fileToUpload);
-        try {
-          const res = await fetch('/api/upload', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              name: fileToUpload.name,
-              type: fileToUpload.type,
-              data: base64Data
-            })
-          });
-          if (res.ok) {
-            const data = await res.json();
-            finalMediaUrl = data.url;
-          } else {
-            console.warn('API upload failed, falling back to base64');
-          }
-        } catch (apiErr) {
-          console.warn('API connection failed, falling back to base64 storage', apiErr);
-        }
-      }
-
-      // 2. Upload new Gallery Files or preserve existing URLs
-      for (let i = 0; i < galleryPreviews.length; i++) {
-        const item = galleryPreviews[i];
-        if (item.file) {
-          // New file needs uploading
-          let fileToUpload = item.file;
-          if (item.file.type.startsWith('image/')) {
-            fileToUpload = await compressImage(item.file);
-          }
-          const base64Data = await toBase64(fileToUpload);
+        if (import.meta.env.DEV) {
           try {
-            const res = await fetch('/api/upload', {
+            const res = await fetch('./api/upload', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -607,17 +534,49 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
             });
             if (res.ok) {
               const data = await res.json();
-              finalGalleryItems.push({ url: data.url, layout: item.layout, padding: !!item.padding });
+              finalMediaUrl = data.url;
             } else {
-              console.warn('Gallery API upload failed, falling back to base64');
-              finalGalleryItems.push({ url: item.url, layout: item.layout, padding: !!item.padding });
+              console.warn('API upload failed, falling back to base64');
             }
           } catch (apiErr) {
-            console.warn('Gallery API upload error, falling back to base64 storage', apiErr);
-            finalGalleryItems.push({ url: item.url, layout: item.layout, padding: !!item.padding });
+            console.warn('API connection failed, falling back to base64 storage', apiErr);
           }
+        }
+      }
+
+      // 2. Upload new Gallery Files or preserve existing URLs
+      for (let i = 0; i < galleryPreviews.length; i++) {
+        const item = galleryPreviews[i];
+        if (item.file) {
+          let fileToUpload = item.file;
+          if (item.file.type.startsWith('image/')) {
+            fileToUpload = await compressImage(item.file);
+          }
+          const base64Data = await toBase64(fileToUpload);
+          let uploadedUrl = item.url;
+          if (import.meta.env.DEV) {
+            try {
+              const res = await fetch('./api/upload', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  name: fileToUpload.name,
+                  type: fileToUpload.type,
+                  data: base64Data
+                })
+              });
+              if (res.ok) {
+                const data = await res.json();
+                uploadedUrl = data.url;
+              } else {
+                console.warn('Gallery API upload failed, falling back to base64');
+              }
+            } catch (apiErr) {
+              console.warn('Gallery API upload error, falling back to base64 storage', apiErr);
+            }
+          }
+          finalGalleryItems.push({ url: uploadedUrl, layout: item.layout, padding: !!item.padding });
         } else {
-          // Existing file URL, just keep it
           finalGalleryItems.push({ url: item.url, layout: item.layout, padding: !!item.padding });
         }
       }
@@ -635,17 +594,16 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
       }
 
       const projectData = {
-        title,
+        title: trimmedTitle,
         category,
-        description,
-        client,
-        date,
+        description: description.trim(),
+        client: client.trim(),
+        date: date.trim(),
         tools: toolsArray,
         featured: true,
-        mediaType,
+        mediaType: finalMediaType,
         mediaUrl: finalMediaUrl,
         gallery: finalGalleryItems,
-        backgroundColor: backgroundColor || '',
         liveUrl: normalizedLiveUrl
       };
 
@@ -654,62 +612,71 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
       }
 
       let saveSuccess = false;
-      try {
-        const res = await fetch('/api/projects', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(projectData)
-        });
-        if (res.ok) {
-          const data = await res.json();
-          let refreshed = false;
-          try {
-            // Use absolute root path for fetching data.json
-            const refreshedRes = await fetch('/data.json');
-            if (refreshedRes.ok) {
-              const refreshedData = await refreshedRes.json();
-              if (Array.isArray(refreshedData)) {
-                onUpdateProjects(refreshedData);
-                refreshed = true;
+      if (import.meta.env.DEV) {
+        try {
+          const res = await fetch('./api/projects', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(projectData)
+          });
+          if (res.ok) {
+            const data = await res.json();
+            let refreshed = false;
+            try {
+              const refreshedRes = await fetch('./data.json');
+              if (refreshedRes.ok) {
+                const refreshedData = await refreshedRes.json();
+                if (Array.isArray(refreshedData)) {
+                  localStorage.removeItem('local_portfolio_projects');
+                  localStorage.removeItem('local_deleted_project_ids');
+                  onUpdateProjects(normalizeProjectList(refreshedData));
+                  refreshed = true;
+                }
+              }
+            } catch (fetchErr) {
+              console.warn('Failed to fetch updated data.json, falling back to local state insert', fetchErr);
+            }
+
+            if (!refreshed) {
+              if (editingProject) {
+                onUpdateProjects(normalizeProjectList(projects.map(p => p.id === editingProject.id ? { ...p, ...projectData } : p)));
+              } else {
+                onUpdateProjects(normalizeProjectList([data.project, ...projects]));
               }
             }
-          } catch (fetchErr) {
-            console.warn('Failed to fetch updated data.json, falling back to local state insert', fetchErr);
+            saveSuccess = true;
           }
-
-          if (!refreshed) {
-            // fallback local update
-            if (editingProject) {
-              onUpdateProjects(projects.map(p => p.id === editingProject.id ? { ...p, ...projectData } : p));
-            } else {
-              onUpdateProjects([data.project, ...projects]);
-            }
-          }
-          saveSuccess = true;
+        } catch (err) {
+          console.warn('Save API call failed, using localStorage fallback', err);
         }
-      } catch (err) {
-        console.warn('Save API call failed, using localStorage fallback', err);
       }
 
       if (!saveSuccess) {
-        // Fallback for offline / static hosting mode
+        // Fallback for offline / static hosting mode: upsert into localStorage so edits survive reload
         let localSaved = [];
         try {
           localSaved = JSON.parse(localStorage.getItem('local_portfolio_projects') || '[]');
           if (!Array.isArray(localSaved)) localSaved = [];
-        } catch (e) {
+        } catch {
           localSaved = [];
         }
 
         if (editingProject) {
-          const updatedLocal = localSaved.map(p => p.id === editingProject.id ? { ...p, ...projectData } : p);
+          const updatedProject = { ...editingProject, ...projectData };
+          const existsInLocal = localSaved.some(p => p.id === editingProject.id);
+          const updatedLocal = existsInLocal
+            ? localSaved.map(p => p.id === editingProject.id ? updatedProject : p)
+            : [updatedProject, ...localSaved];
           localStorage.setItem('local_portfolio_projects', JSON.stringify(updatedLocal));
-          onUpdateProjects(projects.map(p => p.id === editingProject.id ? { ...p, ...projectData } : p));
+          onUpdateProjects(normalizeProjectList(projects.map(p => p.id === editingProject.id ? updatedProject : p)));
         } else {
-          const newProject = { ...projectData, id: Date.now().toString() };
-          localSaved.unshift(newProject); // prepend to match server behavior
+          const genId = typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `local-${++localIdCounterRef.current}`;
+          const newProject = { ...projectData, id: genId };
+          localSaved.unshift(newProject);
           localStorage.setItem('local_portfolio_projects', JSON.stringify(localSaved));
-          onUpdateProjects([newProject, ...projects]);
+          onUpdateProjects(normalizeProjectList([newProject, ...projects]));
         }
       }
 
@@ -730,31 +697,53 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
 
     try {
       let deleteSuccess = false;
-      try {
-        const res = await fetch('/api/projects/delete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id })
-        });
-        if (res.ok) {
-          const refreshedRes = await fetch('./data.json');
-          if (refreshedRes.ok) {
-            const refreshedData = await refreshedRes.json();
-            onUpdateProjects(refreshedData);
-          } else {
-            onUpdateProjects(projects.filter(p => p.id !== id));
+      if (import.meta.env.DEV) {
+        try {
+          const res = await fetch('./api/projects/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id })
+          });
+          if (res.ok) {
+            const refreshedRes = await fetch('./data.json');
+            if (refreshedRes.ok) {
+              const refreshedData = await refreshedRes.json();
+              localStorage.removeItem('local_portfolio_projects');
+              localStorage.removeItem('local_deleted_project_ids');
+              onUpdateProjects(normalizeProjectList(refreshedData));
+            } else {
+              onUpdateProjects(projects.filter(p => p.id !== id));
+            }
+            deleteSuccess = true;
           }
-          deleteSuccess = true;
+        } catch (err) {
+          console.warn('Could not delete from server, using local update', err);
         }
-      } catch (err) {
-        console.warn('Could not delete from server, using local update', err);
       }
 
       if (!deleteSuccess) {
-        // Fallback for offline mode / localStorage
+        // Fallback for offline mode / localStorage: persist deleted ID so data.json item stays removed on reload
         onUpdateProjects(projects.filter(p => p.id !== id));
-        const localSaved = JSON.parse(localStorage.getItem('local_portfolio_projects') || '[]');
+        let localSaved = [];
+        try {
+          localSaved = JSON.parse(localStorage.getItem('local_portfolio_projects') || '[]');
+          if (!Array.isArray(localSaved)) localSaved = [];
+        } catch {
+          localSaved = [];
+        }
         localStorage.setItem('local_portfolio_projects', JSON.stringify(localSaved.filter(p => p.id !== id)));
+
+        let deletedIds = [];
+        try {
+          deletedIds = JSON.parse(localStorage.getItem('local_deleted_project_ids') || '[]');
+          if (!Array.isArray(deletedIds)) deletedIds = [];
+        } catch {
+          deletedIds = [];
+        }
+        if (!deletedIds.includes(id)) {
+          deletedIds.push(id);
+          localStorage.setItem('local_deleted_project_ids', JSON.stringify(deletedIds));
+        }
       }
 
       addToast('Karya berhasil dihapus!', 'success');
@@ -774,7 +763,6 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
     setMediaPreview('');
     setMediaType('image');
     setGalleryPreviews([]);
-    setBackgroundColor('');
     setYoutubeUrl('');
     setLiveUrl('');
   };
@@ -810,7 +798,7 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
     const areaD = `${lineD} L ${points[points.length - 1].x} ${height - padding} L ${points[0].x} ${height - padding} Z`;
     
     return (
-      <svg viewBox={`0 0 ${width} ${height}`} width="100%" height="100%">
+      <svg viewBox={`0 0 ${width} ${height}`} width="100%" height="100%" aria-hidden="true">
         <defs>
           <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--text-primary)" stopOpacity="0.2" />
@@ -901,7 +889,7 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                     alt={p.title}
                     className="analytics-popularity-thumb"
                     onError={(e) => {
-                      e.target.src = 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=80&q=80';
+                      e.target.style.display = 'none';
                     }}
                   />
                 )}
@@ -931,7 +919,7 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
   const renderShares = () => {
     if (!analytics) return null;
     
-    const { deviceShare = { mobile: 58, desktop: 42 }, sourceShare = { direct: 45, social: 35, search: 20 } } = analytics;
+    const { deviceShare = { mobile: 0, desktop: 0 }, sourceShare = { direct: 0, social: 0, search: 0 } } = analytics;
     
     return (
       <div className="analytics-shares-list">
@@ -999,7 +987,7 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
   return (
     <div className={`admin-drawer ${isOpen ? 'open' : ''}`} data-lenis-prevent="true">
       {/* Root Header: Only shown on Login screen or Dashboard/Analytics screen */}
-      {(!isAuthenticated || activeTab === 'manage' || activeTab === 'analytics' || activeTab === 'inbox') && (
+      {(!isAuthenticated || activeTab === 'manage' || activeTab === 'analytics') && (
         <div className="admin-drawer-header">
           <h3 className="admin-drawer-title" style={{ marginRight: '1rem' }}>
             <Lock size={18} />
@@ -1021,13 +1009,6 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                 onClick={() => setActiveTab('analytics')}
               >
                 Analitik
-              </button>
-              <button
-                type="button"
-                className={`admin-header-tab ${activeTab === 'inbox' ? 'active' : ''}`}
-                onClick={() => setActiveTab('inbox')}
-              >
-                Pesan Masuk
               </button>
             </div>
           )}
@@ -1051,7 +1032,9 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                   Akses Terbatas
                 </h4>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                  Masukkan passcode admin untuk mengunggah dan mengelola karya.
+                  {expectedPasscode
+                    ? 'Masukkan passcode admin untuk mengunggah dan mengelola karya.'
+                    : 'Panel Admin dinonaktifkan pada situs statis. Jalankan server dev lokal untuk mengelola karya.'}
                 </p>
               </div>
               <input
@@ -1061,9 +1044,10 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                 onChange={(e) => setPasscode(e.target.value)}
                 placeholder="Passcode Admin"
                 style={{ width: '100%', textAlign: 'center', letterSpacing: passcode ? '0.25em' : 'normal' }}
+                disabled={!expectedPasscode}
                 required
               />
-              <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
+              <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={!expectedPasscode}>
                 Masuk
               </button>
             </form>
@@ -1071,6 +1055,18 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
         ) : (
           /* Authenticated Dashboard / Editor View */
           <>
+            {!import.meta.env.DEV && (
+              <div style={{
+                padding: '0.65rem 1rem',
+                background: 'rgba(208, 58, 42, 0.12)',
+                borderBottom: '1px solid var(--border-color)',
+                fontSize: '0.8rem',
+                color: 'var(--text-secondary)',
+                textAlign: 'center'
+              }}>
+                Mode Hosting Statis: perubahan di sini hanya tersimpan di browser lokal ini, bukan ke file publik.
+              </div>
+            )}
             {/* 1. DASHBOARD VIEW (Kelola Karya) */}
             {activeTab === 'manage' && (
               <div className="admin-dashboard-container">
@@ -1096,9 +1092,10 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                       <span>Buat Karya Baru</span>
                     </button>
                     <button
+                      type="button"
                       className="btn btn-secondary"
                       onClick={handleLogout}
-                      style={{ color: '#dc3545', borderColor: 'rgba(220, 53, 69, 0.2)' }}
+                      style={{ color: 'var(--color-error)', borderColor: 'var(--color-error)' }}
                     >
                       Log Out
                     </button>
@@ -1148,7 +1145,7 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                             alt={project.title}
                             className="admin-dashboard-card-image"
                             onError={(e) => {
-                              e.target.src = 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=400&q=80';
+                              e.target.style.display = 'none';
                             }}
                           />
                         )}
@@ -1184,7 +1181,7 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                             <button
                               type="button"
                               className="btn btn-secondary"
-                              style={{ padding: '0.4rem 0.85rem', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#dc3545', borderColor: 'rgba(220, 53, 69, 0.15)' }}
+                              style={{ padding: '0.4rem 0.85rem', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--color-error)', borderColor: 'var(--color-error)' }}
                               onClick={() => handleDelete(project.id)}
                             >
                               <Trash2 size={13} />
@@ -1205,10 +1202,10 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                 <div className="admin-dashboard-header">
                   <div>
                     <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '2rem', fontWeight: '400' }}>
-                      Statistik & Analisis Web
+                      Statistik Lokal (Dev / Browser)
                     </h2>
                     <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-                      Pantau data kunjungan dan performa interaksi karya portofolio Anda.
+                      Data interaksi tercatat lokal di browser / server dev ini (bukan analitik lintas pengunjung produksi).
                     </p>
                   </div>
                 </div>
@@ -1221,10 +1218,10 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                       <TrendingUp size={14} style={{ color: 'var(--text-secondary)' }} />
                     </div>
                     <div className="analytics-card-value">
-                      {analytics.totalViews.toLocaleString('id-ID')}
+                      {(analytics.totalViews || 0).toLocaleString('id-ID')}
                     </div>
-                    <div className="analytics-card-trend up">
-                      <span>+12% minggu ini</span>
+                    <div className="analytics-card-trend neutral">
+                      <span>Sesi tercatat lokal</span>
                     </div>
                   </div>
 
@@ -1234,10 +1231,10 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                       <TrendingUp size={14} style={{ color: 'var(--text-secondary)' }} />
                     </div>
                     <div className="analytics-card-value">
-                      {analytics.totalClicks.toLocaleString('id-ID')}
+                      {(analytics.totalClicks || 0).toLocaleString('id-ID')}
                     </div>
-                    <div className="analytics-card-trend up">
-                      <span>+8% minggu ini</span>
+                    <div className="analytics-card-trend neutral">
+                      <span>Total buka detail karya</span>
                     </div>
                   </div>
 
@@ -1247,10 +1244,12 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                       <TrendingUp size={14} style={{ color: 'var(--text-secondary)' }} />
                     </div>
                     <div className="analytics-card-value">
-                      {((analytics.totalClicks / analytics.totalViews) * 100).toFixed(1)}%
+                      {analytics.totalViews > 0
+                        ? `${((analytics.totalClicks / analytics.totalViews) * 100).toFixed(1)}%`
+                        : '0.0%'}
                     </div>
                     <div className="analytics-card-trend neutral">
-                      <span>Interaksi sangat baik</span>
+                      <span>Klik dibagi kunjungan</span>
                     </div>
                   </div>
 
@@ -1262,7 +1261,7 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                     <div className="analytics-card-value" style={{ fontSize: '1.25rem', height: '2rem', display: 'flex', alignItems: 'center', color: 'var(--text-primary)', fontWeight: '600' }}>
                       {(() => {
                         const cats = analytics.categoryViews || {};
-                        let maxCat = 'photography';
+                        let maxCat = '';
                         let maxVal = 0;
                         Object.keys(cats).forEach(c => {
                           if (c !== 'all' && cats[c] > maxVal) {
@@ -1270,11 +1269,11 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                             maxCat = c;
                           }
                         });
-                          return getCategoryLabel(maxCat);
-                       })()}
+                        return maxVal > 0 ? getCategoryLabel(maxCat) : 'Belum ada data';
+                      })()}
                     </div>
                     <div className="analytics-card-trend neutral">
-                      <span>Paling banyak diminati</span>
+                      <span>Berdasarkan klik karya</span>
                     </div>
                   </div>
                 </div>
@@ -1303,69 +1302,6 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                     {renderShares()}
                   </div>
                 </div>
-              </div>
-            )}
- 
-            {/* 1c. INBOX VIEW */}
-            {activeTab === 'inbox' && (
-              <div className="admin-dashboard-container" style={{ paddingBottom: '6rem' }}>
-                <div className="admin-dashboard-header">
-                  <div>
-                    <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '2rem', fontWeight: '400' }}>
-                      Pesan Masuk
-                    </h2>
-                    <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-                      Berikut adalah pesan-pesan dari formulir kontak website Anda.
-                    </p>
-                  </div>
-                </div>
-
-                {messages.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '4rem 0', border: '1px dashed var(--border-color)', borderRadius: '8px' }}>
-                    <p style={{ color: 'var(--text-secondary)' }}>
-                      Belum ada pesan masuk.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="inbox-list">
-                    {messages.map((msg) => (
-                      <div key={msg.id} className="inbox-card">
-                        <div className="inbox-header">
-                          <div className="inbox-sender-info">
-                            <span className="inbox-sender-name">{msg.name}</span>
-                            <a href={`mailto:${msg.email}`} className="inbox-sender-email">{msg.email}</a>
-                          </div>
-                          <div className="inbox-meta">
-                            <span className="inbox-date">
-                              {new Date(msg.date).toLocaleString('id-ID', {
-                                day: 'numeric',
-                                month: 'long',
-                                year: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit'
-                              })}
-                            </span>
-                            <button
-                              type="button"
-                              className="inbox-delete-btn"
-                              onClick={() => handleDeleteMessage(msg.id)}
-                            >
-                              Hapus
-                            </button>
-                          </div>
-                        </div>
-                        {msg.subject && (
-                          <div className="inbox-subject">
-                            Subjek: {msg.subject}
-                          </div>
-                        )}
-                        <div className="inbox-message">
-                          {msg.message}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             )}
 
@@ -1419,7 +1355,7 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                 {/* Editor WYSIWYG Canvas */}
                 <div className="admin-editor-canvas">
                   <div className="modal-container" style={{ margin: '3rem auto 6rem auto' }}>
-                    {/* Inline Category Select & Custom Background Color */}
+                    {/* Inline Category Select */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '2rem', flexWrap: 'wrap' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         <span className="contact-label" style={{ fontSize: '0.75rem', marginBottom: '1.5rem', color: 'var(--text-tertiary)' }}>KATEGORI:</span>
@@ -1435,40 +1371,6 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                           <option value="web">Website</option>
                           <option value="random">Random Pict</option>
                         </select>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem' }}>
-                        <span className="contact-label" style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>WARNA BACKDROP:</span>
-                        <input
-                          type="color"
-                          value={backgroundColor || '#0a0a0c'}
-                          onChange={(e) => setBackgroundColor(e.target.value)}
-                          style={{
-                            border: '1px solid var(--border-color)',
-                            backgroundColor: 'transparent',
-                            cursor: 'pointer',
-                            width: '40px',
-                            height: '28px',
-                            borderRadius: '4px',
-                            padding: '1px'
-                          }}
-                          title="Pilih Warna Latar Belakang Modal Detail"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setBackgroundColor('')}
-                          style={{
-                            background: 'none',
-                            border: '1px solid var(--border-color)',
-                            color: 'var(--text-secondary)',
-                            borderRadius: '4px',
-                            padding: '0.2rem 0.5rem',
-                            fontSize: '11px',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          Reset
-                        </button>
                       </div>
                     </div>
 
@@ -1562,7 +1464,7 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                             <button
                               type="button"
                               className="admin-media-action-btn"
-                              style={{ color: '#ff4d4d' }}
+                              style={{ color: 'var(--color-error)' }}
                               onClick={() => {
                                 setMediaPreview('');
                                 setMediaFile(null);
@@ -1645,7 +1547,6 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         placeholder="Ceritakan tentang proses pembuatan, konsep desain, dan hasil dari karya ini secara detail..."
-                        required
                       />
                     </div>
 
@@ -1771,10 +1672,10 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                                     type="button"
                                     onClick={() => handleRemoveGalleryItem(index)}
                                     style={{
-                                      backgroundColor: '#dc3545',
-                                      color: 'white',
+                                      backgroundColor: 'var(--color-error)',
+                                      color: 'var(--color-hero-ink)',
                                       border: 'none',
-                                      borderRadius: '50%',
+                                      borderRadius: 'var(--radius-card)',
                                       width: '24px',
                                       height: '24px',
                                       display: 'flex',
@@ -1797,30 +1698,29 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                                     disabled={index === 0}
                                     onClick={() => handleMoveGalleryItem(index, 'up')}
                                     style={{
-                                      backgroundColor: 'rgba(0,0,0,0.85)',
-                                      color: index === 0 ? '#666' : 'white',
+                                      backgroundColor: 'var(--color-scrim-strong)',
+                                      color: index === 0 ? 'var(--color-muted)' : 'var(--color-media-ink)',
                                       border: 'none',
-                                      borderRadius: '4px',
+                                      borderRadius: 'var(--radius-card)',
                                       padding: '0.4rem 0.85rem',
                                       fontSize: '12px',
                                       cursor: index === 0 ? 'not-allowed' : 'pointer'
                                     }}
                                   >
-                                    ←
+                                    Geser Kiri
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => handleToggleGalleryLayout(index)}
                                     style={{
-                                      backgroundColor: 'rgba(0,0,0,0.85)',
-                                      color: 'white',
+                                      backgroundColor: 'var(--color-scrim-strong)',
+                                      color: 'var(--color-media-ink)',
                                       border: 'none',
-                                      borderRadius: '4px',
+                                      borderRadius: 'var(--radius-card)',
                                       padding: '0.4rem 0.85rem',
-                                      fontSize: '11px',
+                                      fontSize: '12px',
                                       fontWeight: '600',
-                                      cursor: 'pointer',
-                                      textTransform: 'uppercase'
+                                      cursor: 'pointer'
                                     }}
                                   >
                                     {preview.layout === 'half' ? 'Jadikan 3-Kolom' : preview.layout === 'third' ? 'Jadikan Penuh' : 'Jadikan Split'}
@@ -1829,15 +1729,14 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                                     type="button"
                                     onClick={() => handleToggleGalleryPadding(index)}
                                     style={{
-                                      backgroundColor: 'rgba(0,0,0,0.85)',
-                                      color: preview.padding ? '#00d2ff' : 'white',
+                                      backgroundColor: 'var(--color-scrim-strong)',
+                                      color: preview.padding ? 'var(--color-accent)' : 'var(--color-media-ink)',
                                       border: 'none',
-                                      borderRadius: '4px',
+                                      borderRadius: 'var(--radius-card)',
                                       padding: '0.4rem 0.85rem',
-                                      fontSize: '11px',
+                                      fontSize: '12px',
                                       fontWeight: '600',
-                                      cursor: 'pointer',
-                                      textTransform: 'uppercase'
+                                      cursor: 'pointer'
                                     }}
                                   >
                                     {preview.padding ? 'Tanpa Spasi' : 'Beri Spasi'}
@@ -1847,16 +1746,16 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
                                     disabled={index === galleryPreviews.length - 1}
                                     onClick={() => handleMoveGalleryItem(index, 'down')}
                                     style={{
-                                      backgroundColor: 'rgba(0,0,0,0.85)',
-                                      color: index === galleryPreviews.length - 1 ? '#666' : 'white',
+                                      backgroundColor: 'var(--color-scrim-strong)',
+                                      color: index === galleryPreviews.length - 1 ? 'var(--color-muted)' : 'var(--color-media-ink)',
                                       border: 'none',
-                                      borderRadius: '4px',
+                                      borderRadius: 'var(--radius-card)',
                                       padding: '0.4rem 0.85rem',
                                       fontSize: '12px',
                                       cursor: index === galleryPreviews.length - 1 ? 'not-allowed' : 'pointer'
                                     }}
                                   >
-                                    →
+                                    Geser Kanan
                                   </button>
                                 </div>
                               </div>

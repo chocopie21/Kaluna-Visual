@@ -1,3 +1,9 @@
+.scroll-velocity-root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
 .parallax {
   position: relative;
   overflow: hidden;
@@ -5,43 +11,34 @@
 
 .scroller {
   display: flex;
+  align-items: center;
   white-space: nowrap;
-  text-align: center;
-  font-family: sans-serif;
-  font-size: 2.25rem;
-  font-weight: bold;
-  letter-spacing: -0.02em;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.1));
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.4;
 }
 
-.scroller span {
+.scroller > span {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.scroll-logo-node {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+.scroll-logo-node svg {
+  height: 22px !important;
+  width: auto !important;
   flex-shrink: 0;
 }
 
 @media (min-width: 768px) {
-  .scroller {
-    font-size: 5rem;
-    line-height: 5rem;
-  }
-}
-
-/* Scroll Logo Nodes - Grayscale & Subtle Opacity */
-.scroll-logo-node {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0.5;
-  filter: grayscale(100%) contrast(0.9);
-}
-
-.scroll-logo-node svg {
-  height: 35px !important;
-  width: auto !important;
-}
-
-@media (min-width: 768px) {
   .scroll-logo-node svg {
-    height: 55px !important;
-    width: auto !important;
+    height: 24px !important;
   }
 }

@@ -1,5 +1,20 @@
 [
   {
+    "id": "1797497866328",
+    "title": "RuangFrame",
+    "category": "photography",
+    "description": "",
+    "client": "",
+    "date": "",
+    "tools": [],
+    "featured": true,
+    "mediaType": "image",
+    "mediaUrl": "/uploads/1797497866256_Screenshot_2026-12-17_155721.webp",
+    "gallery": [],
+    "backgroundColor": "",
+    "liveUrl": "https://studio-cull.vercel.app/"
+  },
+  {
     "id": "1795548688501",
     "title": "",
     "category": "web",

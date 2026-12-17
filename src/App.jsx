@@ -1,43 +1,25 @@
-import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { flushSync } from 'react-dom';
-import { Lock, Mail, Globe, Phone, Send, ChevronRight, Menu, X, Sun, Moon, Camera, Video, Palette, Layers } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Menu, X, Sun, Moon, Pause, Play } from 'lucide-react';
 import PortfolioGrid from './components/PortfolioGrid';
-import AdminPanel from './components/AdminPanel';
 import Preloader from './components/Preloader';
 import ScrollVelocity from './components/ScrollVelocity';
+import ErrorBoundary from './components/ErrorBoundary';
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { motion, AnimatePresence } from 'motion/react';
 
-// Register GSAP Plugins
-gsap.registerPlugin(ScrollTrigger);
-
-import Lanyard from './components/Lanyard';
 import WhatsAppButton from './components/WhatsAppButton';
-import BorderGlow from './components/BorderGlow';
 import ChatBotButton from './components/ChatBotButton';
 
-// Custom Brand Icons since brand icons are removed in recent lucide-react versions
-const InstagramIcon = ({ size = 16, ...props }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" {...props}>
-    <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-  </svg>
-);
+const AdminPanel = lazy(() => import('./components/AdminPanel'));
+const Lanyard = lazy(() => import('./components/Lanyard'));
 
-const LinkedinIcon = ({ size = 16, ...props }) => (
-  <svg viewBox="0 0 24 24" width={size} height={size} stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" {...props}>
-    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
-    <rect x="2" y="9" width="4" height="12"></rect>
-    <circle cx="4" cy="4" r="2"></circle>
-  </svg>
-);
+gsap.registerPlugin(ScrollTrigger);
 
-// SVGs for Tools Marquee (Moving Logos)
 const FigmaIcon = () => (
-  <svg width="20" height="30" viewBox="0 0 24 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <svg width="20" height="30" viewBox="0 0 24 36" fill="none" aria-hidden="true">
     <path d="M6 12C9.31371 12 12 9.31371 12 6C12 2.68629 9.31371 0 6 0C2.68629 0 0 2.68629 0 6C0 9.31371 2.68629 12 6 12Z" fill="#F24E1E"/>
     <path d="M18 12C21.3137 12 24 9.31371 24 6C24 2.68629 21.3137 0 18 0C14.6863 0 12 2.68629 12 6C12 9.31371 14.6863 12 18 12Z" fill="#FF7262"/>
     <path d="M6 24C9.31371 24 12 21.3137 12 18C12 14.6863 9.31371 12 6 12C2.68629 12 0 14.6863 0 18C0 21.3137 2.68629 24 6 24Z" fill="#A259FF"/>
@@ -47,30 +29,30 @@ const FigmaIcon = () => (
 );
 
 const PhotoshopIcon = () => (
-  <svg width="28" height="28" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect width="36" height="36" rx="8" fill="#001833"/>
-    <text x="6.5" y="24" fill="#00C8FF" fontFamily="system-ui, -apple-system, sans-serif" fontSize="16" fontWeight="900" letterSpacing="-0.5">Ps</text>
+  <svg width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+    <rect width="36" height="36" rx="6" fill="#001833"/>
+    <text x="6.5" y="24" fill="#00C8FF" fontFamily="system-ui, sans-serif" fontSize="16" fontWeight="900">Ps</text>
   </svg>
 );
 
 const PremiereIcon = () => (
-  <svg width="28" height="28" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect width="36" height="36" rx="8" fill="#17002B"/>
-    <text x="6.5" y="24" fill="#EA77FF" fontFamily="system-ui, -apple-system, sans-serif" fontSize="16" fontWeight="900" letterSpacing="-0.5">Pr</text>
+  <svg width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+    <rect width="36" height="36" rx="6" fill="#17002B"/>
+    <text x="6.5" y="24" fill="#EA77FF" fontFamily="system-ui, sans-serif" fontSize="16" fontWeight="900">Pr</text>
   </svg>
 );
 
 const LightroomIcon = () => (
-  <svg width="28" height="28" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <rect width="36" height="36" rx="8" fill="#001C25"/>
-    <text x="6.5" y="24" fill="#31A8FF" fontFamily="system-ui, -apple-system, sans-serif" fontSize="16" fontWeight="900" letterSpacing="-0.5">Lr</text>
+  <svg width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+    <rect width="36" height="36" rx="6" fill="#001C25"/>
+    <text x="6.5" y="24" fill="#31A8FF" fontFamily="system-ui, sans-serif" fontSize="16" fontWeight="900">Lr</text>
   </svg>
 );
 
 const CanvaIcon = () => (
-  <svg width="28" height="28" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <svg width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true">
     <circle cx="18" cy="18" r="18" fill="url(#canvaGrad)"/>
-    <path d="M22.5 24C20.5 25.5 17.5 25.5 15.5 24C13 21.5 13 16.5 15.5 14C17.5 12.5 20.5 12.5 22.5 14L24.5 12C21.5 9.5 16.5 9.5 13.5 12C10 15.5 10 21.5 13.5 25C16.5 27.5 21.5 27.5 24.5 25L22.5 24Z" fill="white" />
+    <path d="M22.5 24C20.5 25.5 17.5 25.5 15.5 24C13 21.5 13 16.5 15.5 14C17.5 12.5 20.5 12.5 22.5 14L24.5 12C21.5 9.5 16.5 9.5 13.5 12C10 15.5 10 21.5 13.5 25C16.5 27.5 21.5 27.5 24.5 25L22.5 24Z" fill="#f7f5f0" />
     <defs>
       <linearGradient id="canvaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
         <stop offset="0%" stopColor="#00C4CC" />
@@ -80,6 +62,9 @@ const CanvaIcon = () => (
   </svg>
 );
 
+const LANYARD_POSITION = [0, 0, 17];
+const LANYARD_GRAVITY = [0, -40, 0];
+
 const toolsMarquee = [
   { node: <FigmaIcon />, title: 'Figma' },
   { node: <PhotoshopIcon />, title: 'Adobe Photoshop' },
@@ -88,77 +73,57 @@ const toolsMarquee = [
   { node: <CanvaIcon />, title: 'Canva' }
 ];
 
+const normalizeAssetPath = (pathOrObj) => {
+  if (!pathOrObj) return pathOrObj;
+  if (typeof pathOrObj === 'string') {
+    return pathOrObj.startsWith('/uploads/') ? pathOrObj.substring(1) : pathOrObj;
+  }
+  if (typeof pathOrObj === 'object' && pathOrObj.url) {
+    return {
+      ...pathOrObj,
+      url: pathOrObj.url.startsWith('/uploads/') ? pathOrObj.url.substring(1) : pathOrObj.url
+    };
+  }
+  return pathOrObj;
+};
+
+const normalizeProjects = (list = []) =>
+  list.map((proj) => ({
+    ...proj,
+    mediaUrl: normalizeAssetPath(proj.mediaUrl),
+    gallery: Array.isArray(proj.gallery) ? proj.gallery.map(normalizeAssetPath) : []
+  }));
+
 const TRANSLATIONS = {
   id: {
     nav: {
       work: "Karya",
-      about: "Tentang Saya",
+      services: "Layanan",
+      about: "Tentang",
       contact: "Kontak"
     },
     hero: {
-      tagline: "Tentang Saya",
-      title: "Di Balik Lensa & Layar",
-      p1: "Saya Ahmad Nafi, mahasiswa Telkom University dengan minat mendalam di bidang fotografi dan desain grafis. Perjalanan saya dimulai dari rasa ingin tahu yang sederhana tentang bagaimana visual dapat menyampaikan pesan lebih kuat daripada kata-kata — sebuah rasa ingin tahu yang kini berkembang menjadi hasrat mendalam untuk mengabadikan cerita dan emosi melalui gambar dan desain.",
-      p2: "Saya selalu percaya bahwa kreativitas bukan sekadar tentang estetika, melainkan tentang makna, kejelasan, dan dampak yang dihasilkan."
-    },
-    services: {
-      tagline: "Layanan Kreatif",
-      title: "Apa Yang Saya Lakukan",
-      photography: {
-        title: "Fotografi",
-        desc: "Menangkap momen berharga dengan komposisi artistik dan pencahayaan yang dramatis. Spesialisasi dalam wisuda (graduation), dokumentasi event, dan portrait."
-      },
-      videography: {
-        title: "Videografi & Editing",
-        desc: "Produksi video sinematik dengan drone dan editing dinamis. Cocok untuk kebutuhan iklan (commercial), video profil, reels, dan dokumentasi acara."
-      },
-      design: {
-        title: "Desain Grafis",
-        desc: "Pembuatan identitas visual brand, feed sosial media, desain poster promosi, serta berbagai materi cetak/digital kreatif yang komunikatif."
-      },
-      uiux: {
-        title: "UI/UX Design",
-        desc: "Merancang antarmuka (interface) aplikasi mobile dan website yang modern, responsif, serta berfokus pada kemudahan dan kenyamanan interaksi pengguna."
-      }
-    },
-    timeline: {
-      tagline: "Riwayat & Pengalaman",
-      title: "Perjalanan Kreatif",
-      education: "Pendidikan",
-      experience: "Pengalaman Kerja",
-      eduItems: [
-        {
-          title: "Telkom University",
-          subtitle: "S1 Terapan Digital Creative Multimedia",
-          desc: "Mendalami produksi konten multimedia, desain digital kreatif, website, UI/UX, serta pengembangan aset kreatif interaktif di era digital."
-        },
-        {
-          title: "SMAN 6 Karawang",
-          subtitle: "Sekolah Menengah Atas",
-          desc: "Mengembangkan minat di bidang desain grafis dan dunia kreatif visual seperti Fotografi, Videografi, dan Editing melalui berbagai kegiatan sekolah dan proyek mandiri."
-        },
-        {
-          title: "SMPN 5 Karawang",
-          subtitle: "Sekolah Menengah Pertama",
-          desc: "Mulai mengenal kamera untuk pertama kalinya dan terjun mengeksplorasi dunia fotografi."
-        }
-      ],
-      expItems: [
-        {
-          title: "Kaluna Visual",
-          subtitle: "Co-Founder & Visual Creator",
-          desc: "Mendirikan Kaluna Visual bersama teman-teman untuk menyediakan jasa dokumentasi graduation (wisuda), liputan event, serta berbagai kebutuhan visual kreatif lainnya."
-        },
-        {
-          title: "Graphic & UI/UX Designer",
-          subtitle: "Branding & Digital Product",
-          desc: "Merancang identitas visual brand, materi publikasi, wireframe antarmuka, serta purwarupa (prototype) produk digital dengan pendekatan user-centered design."
-        }
+      availability: "Tersedia untuk Proyek Baru",
+      role: "Web Development, UI/UX & Produksi Visual",
+      summary: "Kami merancang pengalaman digital interaktif, sistem desain antarmuka, serta dokumentasi fotografi & sinematografi yang tajam, modern, dan berdampak.",
+      ctaWork: "Eksplorasi Karya",
+      ctaContact: "Mulai Diskusi",
+      lanyardHint: "Tarik Kartu 3D Interaktif",
+      disciplines: [
+        "Web Development",
+        "UI/UX Design",
+        "Commercial Photography",
+        "Video Production"
       ]
     },
+    manifesto: {
+      eyebrow: "Profil Studio",
+      statement: "MENGGABUNGKAN REKAYASA WEBSITE INTERAKTIF, KETAJAMAN UI/UX, DAN ESTETIKA VISUAL SINEMATIK UNTUK MEMBANGUN IDENTITAS DIGITAL YANG HIDUP DAN MUDAH DIINGAT."
+    },
     portfolio: {
-      tagline: "Portofolio Pilihan",
-      title: "Karya Terbaru",
+      eyebrow: "Arsip Karya",
+      title: "Karya Pilihan",
+      lead: "Jelajahi live website preview interaktif, rancangan antarmuka produk, fotografi event, hingga produksi film.",
       categories: {
         all: "Semua",
         photography: "Fotografi",
@@ -167,23 +132,86 @@ const TRANSLATIONS = {
         uiux: "UI/UX Design",
         web: "Website",
         random: "Random Pict"
-      },
-      empty: "Belum ada karya untuk kategori ini.",
-      detailBtn: "Lihat Detail",
-      closeBtn: "Tutup"
+      }
+    },
+    services: {
+      eyebrow: "Kapabilitas",
+      title: "Disiplin & Proses",
+      lead: "Empat pilar eksekusi dari perumusan konsep, desain interaktif, hingga produksi visual siap tayang.",
+      exploreLabel: "Lihat Karya Terkait",
+      items: [
+        {
+          filterCategory: "web",
+          title: "Web Development & UI/UX",
+          desc: "Membangun website responsif berkinerja tinggi, sistem desain terukur, dan prototipe interaktif yang intuitif di setiap layar."
+        },
+        {
+          filterCategory: "photography",
+          title: "Fotografi Kreatif",
+          desc: "Dokumentasi wisuda, panggung konser, liputan event, dan potret editorial dengan komposisi serta color grading berkarakter."
+        },
+        {
+          filterCategory: "videography",
+          title: "Videografi & Motion",
+          desc: "Produksi film profil, iklan komersial, reels vertikal, hingga pengambilan gambar drone aerial beresolusi tinggi."
+        },
+        {
+          filterCategory: "design",
+          title: "Identitas & Desain Grafis",
+          desc: "Perancangan identitas visual brand, sistem konten media sosial, serta materi kampanye publikasi cetak dan digital."
+        }
+      ]
+    },
+    timeline: {
+      eyebrow: "Rekam Jejak",
+      title: "Tentang & Perjalanan",
+      bio: "Saya Ahmad Nafi, mahasiswa S1 Terapan Digital Creative Multimedia di Telkom University sekaligus Co-Founder Kaluna Visual. Setiap proyek dikerjakan dengan keseimbangan antara presisi teknis dan rasa artistik.",
+      education: "Pendidikan",
+      experience: "Pengalaman",
+      eduItems: [
+        {
+          period: "2024 — Sekarang",
+          title: "Telkom University",
+          subtitle: "S1 Terapan Digital Creative Multimedia",
+          desc: "Mendalami pengembangan aplikasi web modern, desain UI/UX, produksi konten multimedia, dan aset kreatif interaktif."
+        },
+        {
+          period: "2021 — 2024",
+          title: "SMAN 6 Karawang",
+          subtitle: "Sekolah Menengah Atas",
+          desc: "Mengembangkan fondasi fotografi, videografi, editing, dan desain grafis melalui proyek independen serta organisasi."
+        },
+        {
+          period: "2018 — 2021",
+          title: "SMPN 5 Karawang",
+          subtitle: "Sekolah Menengah Pertama",
+          desc: "Memulai eksplorasi awal di bidang fotografi, tata cahaya, dan penceritaan visual."
+        }
+      ],
+      expItems: [
+        {
+          period: "2023 — Sekarang",
+          title: "Kaluna Visual",
+          subtitle: "Co-Founder & Visual Creator",
+          desc: "Memimpin produksi dokumentasi wisuda, liputan event berskala besar, video profil institusi, dan arahan visual kreatif."
+        },
+        {
+          period: "2024 — Sekarang",
+          title: "Web, Graphic & UI/UX Designer",
+          subtitle: "Freelance & Digital Studio",
+          desc: "Merancang dan mengembangkan website bisnis, landing page interaktif, prototipe aplikasi, serta identitas brand."
+        }
+      ]
     },
     contact: {
-      tagline: "Hubungi Kreator",
-      title: "Mari Berkolaborasi",
-      name: "Nama Anda",
-      email: "Email Anda",
-      subject: "Subjek",
-      message: "Pesan Anda",
-      sendBtn: "Kirim Pesan",
-      sendingBtn: "Mengirim..."
+      eyebrow: "Kolaborasi",
+      badge: "Terbuka untuk Proyek & Kolaborasi",
+      title: "Mari Wujudkan Proyek Anda",
+      lead: "Siap membangun website interaktif baru, merancang antarmuka produk, atau menjadwalkan sesi produksi visual? Hubungi langsung melalui email atau WhatsApp.",
+      waBtn: "Diskusi via WhatsApp"
     },
     footer: {
-      tagline: "Mari buat sesuatu yang luar biasa bersama-sama.",
+      tagline: "Studio kreatif independen untuk web interaktif, desain antarmuka, dan produksi visual.",
       privacy: "Kebijakan Privasi",
       terms: "Ketentuan Layanan"
     }
@@ -191,73 +219,32 @@ const TRANSLATIONS = {
   en: {
     nav: {
       work: "Works",
-      about: "About Me",
+      services: "Services",
+      about: "About",
       contact: "Contact"
     },
     hero: {
-      tagline: "About Me",
-      title: "Behind the Lens & Screen",
-      p1: "I am Ahmad Nafi, a student at Telkom University with a strong passion for photography and graphic design. My journey began with a simple curiosity about how visuals can speak louder than words — a curiosity that has grown into a deep interest in capturing stories and emotions through images and design.",
-      p2: "I’ve always believed that creativity is not just about aesthetics, but also about meaning, clarity, and impact."
-    },
-    services: {
-      tagline: "Creative Services",
-      title: "What I Do",
-      photography: {
-        title: "Photography",
-        desc: "Capturing precious moments with artistic composition and dramatic lighting. Specializing in graduation portraits, event documentation, and portraits."
-      },
-      videography: {
-        title: "Videography & Editing",
-        desc: "Producing cinematic videos with drones and dynamic editing. Perfect for commercials, profile videos, reels, and event documentation."
-      },
-      design: {
-        title: "Graphic Design",
-        desc: "Creating brand visual identities, social media feeds, promotional posters, and various communicative print/digital creative materials."
-      },
-      uiux: {
-        title: "UI/UX Design",
-        desc: "Designing modern, responsive mobile and website interfaces focused on ease of use and seamless user interaction."
-      }
-    },
-    timeline: {
-      tagline: "History & Experience",
-      title: "Creative Journey",
-      education: "Education",
-      experience: "Work Experience",
-      eduItems: [
-        {
-          title: "Telkom University",
-          subtitle: "Bachelor of Applied Digital Creative Multimedia",
-          desc: "Studying multimedia content production, creative digital design, websites, UI/UX, and interactive creative asset development in the digital era."
-        },
-        {
-          title: "SMAN 6 Karawang",
-          subtitle: "Senior High School",
-          desc: "Developed an interest in graphic design and the visual creative world such as Photography, Videography, and Editing through school activities and self-initiated projects."
-        },
-        {
-          title: "SMPN 5 Karawang",
-          subtitle: "Junior High School",
-          desc: "First introduced to cameras and dove into exploring the world of photography."
-        }
-      ],
-      expItems: [
-        {
-          title: "Kaluna Visual",
-          subtitle: "Co-Founder & Visual Creator",
-          desc: "Co-founded Kaluna Visual with friends to provide graduation documentation services, event coverage, and various other visual creative needs."
-        },
-        {
-          title: "Graphic & UI/UX Designer",
-          subtitle: "Branding & Digital Product",
-          desc: "Designing visual brand identities, publication materials, interface wireframes, and digital product prototypes using a user-centered design approach."
-        }
+      availability: "Available for Selected Projects",
+      role: "Web Development, UI/UX & Visual Production",
+      summary: "Crafting interactive web experiences, digital product interfaces, and cinematic visual productions built for clarity and lasting impact.",
+      ctaWork: "Explore Works",
+      ctaContact: "Start a Project",
+      lanyardHint: "Drag Interactive 3D Pass",
+      disciplines: [
+        "Web Development",
+        "UI/UX Design",
+        "Commercial Photography",
+        "Video Production"
       ]
     },
+    manifesto: {
+      eyebrow: "Studio Profile",
+      statement: "UNITING INTERACTIVE WEB ENGINEERING, SHARP UI/UX ARCHITECTURE, AND CINEMATIC VISUAL DIRECTION TO SHAPE MEMORABLE DIGITAL BRANDS."
+    },
     portfolio: {
-      tagline: "Selected Works",
-      title: "Latest Creations",
+      eyebrow: "Selected Archive",
+      title: "Selected Works",
+      lead: "Explore interactive live website previews, product interface studies, event photography, and film productions.",
       categories: {
         all: "All",
         photography: "Photography",
@@ -266,23 +253,86 @@ const TRANSLATIONS = {
         uiux: "UI/UX Design",
         web: "Website",
         random: "Random Pict"
-      },
-      empty: "No works found in this category yet.",
-      detailBtn: "View Details",
-      closeBtn: "Close"
+      }
+    },
+    services: {
+      eyebrow: "Capabilities",
+      title: "Disciplines & Craft",
+      lead: "Four core pillars spanning concept architecture, interactive frontend build, and visual production.",
+      exploreLabel: "Explore Related Works",
+      items: [
+        {
+          filterCategory: "web",
+          title: "Web Development & UI/UX",
+          desc: "Engineering responsive, fast-loading websites, scalable design systems, and intuitive product interfaces."
+        },
+        {
+          filterCategory: "photography",
+          title: "Creative Photography",
+          desc: "Graduation sessions, live concert stages, corporate events, and editorial portraits with refined lighting."
+        },
+        {
+          filterCategory: "videography",
+          title: "Videography & Motion",
+          desc: "Brand films, commercial spots, vertical social reels, and high-resolution aerial drone cinematography."
+        },
+        {
+          filterCategory: "design",
+          title: "Brand & Graphic Identity",
+          desc: "Visual identity systems, cohesive social campaign layouts, and high-impact print or digital key visuals."
+        }
+      ]
+    },
+    timeline: {
+      eyebrow: "Chronology",
+      title: "Background & Experience",
+      bio: "I am Ahmad Nafi, a Digital Creative Multimedia undergraduate at Telkom University and Co-Founder of Kaluna Visual, pairing technical frontend craft with visual direction.",
+      education: "Education",
+      experience: "Experience",
+      eduItems: [
+        {
+          period: "2024 — Present",
+          title: "Telkom University",
+          subtitle: "B.App.Sc in Digital Creative Multimedia",
+          desc: "Focusing on modern web engineering, UI/UX systems, multimedia production, and interactive digital experiences."
+        },
+        {
+          period: "2021 — 2024",
+          title: "SMAN 6 Karawang",
+          subtitle: "Senior High School",
+          desc: "Developed strong foundations in photography, video editing, and visual design across independent creative projects."
+        },
+        {
+          period: "2018 — 2021",
+          title: "SMPN 5 Karawang",
+          subtitle: "Junior High School",
+          desc: "Started early exploration into camera work, composition, and visual storytelling."
+        }
+      ],
+      expItems: [
+        {
+          period: "2023 — Present",
+          title: "Kaluna Visual",
+          subtitle: "Co-Founder & Visual Creator",
+          desc: "Directing graduation documentation, live event coverage, profile films, and creative visual campaigns."
+        },
+        {
+          period: "2024 — Present",
+          title: "Web, Graphic & UI/UX Designer",
+          subtitle: "Freelance & Digital Studio",
+          desc: "Delivering bespoke production websites, interactive prototypes, and cohesive visual brand identities."
+        }
+      ]
     },
     contact: {
-      tagline: "Get In Touch",
-      title: "Let's Collaborate",
-      name: "Your Name",
-      email: "Your Email",
-      subject: "Subject",
-      message: "Your Message",
-      sendBtn: "Send Message",
-      sendingBtn: "Sending..."
+      eyebrow: "Get in Touch",
+      badge: "Open for Commissions & Collaborations",
+      title: "Let's Build Together",
+      lead: "Need a live interactive website, digital interface design, or visual event production? Reach out directly via email or WhatsApp.",
+      waBtn: "Chat on WhatsApp"
     },
     footer: {
-      tagline: "Let's make something amazing together.",
+      tagline: "Independent creative studio for interactive web, interface systems, and visual production.",
       privacy: "Privacy Policy",
       terms: "Terms of Service"
     }
@@ -293,92 +343,72 @@ function App() {
   const [projects, setProjects] = useState([]);
   const [mountError, setMountError] = useState(null);
   const viewTrackedRef = useRef(false);
-  const [lang, setLang] = useState(localStorage.getItem('lang') || 'id');
+  const lenisRef = useRef(null);
+  const toastSeqRef = useRef(0);
+  const [lang, setLang] = useState(() => localStorage.getItem('lang') || 'id');
 
   useEffect(() => {
     localStorage.setItem('lang', lang);
+    document.documentElement.setAttribute('lang', lang);
   }, [lang]);
 
-  const t = TRANSLATIONS[lang];
+  const t = TRANSLATIONS[lang] || TRANSLATIONS.id;
 
-  const trackPageView = async (loadedProjects) => {
+  const trackPageView = async () => {
     if (viewTrackedRef.current) return;
     viewTrackedRef.current = true;
 
     try {
       let data = {};
-      try {
-        const res = await fetch('./api/analytics');
-        if (res.ok) {
-          data = await res.json();
+      if (import.meta.env.DEV) {
+        try {
+          const res = await fetch('./api/analytics');
+          if (res.ok) {
+            data = await res.json();
+          }
+        } catch {
+          // Fallback to localStorage
         }
-      } catch (err) {
-        console.warn('API analytics load failed, using local storage fallback', err);
       }
 
       if (!data || Object.keys(data).length === 0) {
         try {
           data = JSON.parse(localStorage.getItem('portfolio_analytics') || '{}');
-        } catch (e) {
+        } catch {
           data = {};
         }
       }
 
-      // If still empty, seed it
-      if (!data || Object.keys(data).length === 0) {
-        const seedProjectClicks = {};
-        loadedProjects.forEach((p, idx) => {
-          seedProjectClicks[p.id] = Math.max(12, 180 - (idx * 35) + Math.floor(Math.random() * 15));
-        });
-
-        data = {
-          totalViews: 1420,
-          totalClicks: Object.values(seedProjectClicks).reduce((a, b) => a + b, 0),
-          dailyViews: [120, 155, 180, 142, 210, 248, 365],
-          projectClicks: seedProjectClicks,
-          categoryViews: {
-            all: 340,
-            photography: 245,
-            videography: 190,
-            design: 120,
-            uiux: 95
-          },
-          deviceShare: { mobile: 58, desktop: 42 },
-          sourceShare: { direct: 45, social: 35, search: 20 }
-        };
+      if (!data || typeof data !== 'object' || data.version !== 2) {
+        data = {};
       }
-
-      // 1. Increment totalViews
+      data.version = 2;
       data.totalViews = (data.totalViews || 0) + 1;
+      if (typeof data.totalClicks !== 'number') data.totalClicks = 0;
 
-      // 2. Increment dailyViews for today
       const todayIdx = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1;
-      if (!data.dailyViews) {
-        data.dailyViews = [120, 155, 180, 142, 210, 248, 365];
+      if (!Array.isArray(data.dailyViews) || data.dailyViews.length !== 7) {
+        data.dailyViews = [0, 0, 0, 0, 0, 0, 0];
       }
       data.dailyViews[todayIdx] = (data.dailyViews[todayIdx] || 0) + 1;
 
-      // 3. Update deviceShare
-      if (!data.deviceShare) {
-        data.deviceShare = { mobile: 58, desktop: 42 };
-      }
       const isMobileDevice = window.innerWidth < 768;
-      let desktopCount = data.deviceShare.desktop || 42;
-      let mobileCount = data.deviceShare.mobile || 58;
-      
-      if (isMobileDevice) {
-        mobileCount += 1;
-      } else {
-        desktopCount += 1;
-      }
-      const totalDevice = desktopCount + mobileCount;
-      data.deviceShare.desktop = Math.round((desktopCount / totalDevice) * 100);
-      data.deviceShare.mobile = 100 - data.deviceShare.desktop;
+      const deviceCounts = {
+        desktop: data.deviceCounts?.desktop || 0,
+        mobile: data.deviceCounts?.mobile || 0
+      };
+      if (isMobileDevice) deviceCounts.mobile += 1;
+      else deviceCounts.desktop += 1;
+      data.deviceCounts = deviceCounts;
 
-      // 4. Update sourceShare
-      if (!data.sourceShare) {
-        data.sourceShare = { direct: 45, social: 35, search: 20 };
-      }
+      const totalDevice = deviceCounts.desktop + deviceCounts.mobile;
+      data.deviceShare = totalDevice > 0
+        ? {
+            desktop: Math.round((deviceCounts.desktop / totalDevice) * 100),
+            mobile: 100 - Math.round((deviceCounts.desktop / totalDevice) * 100)
+          }
+        : { desktop: 0, mobile: 0 };
+
       let source = 'direct';
       const referrer = document.referrer.toLowerCase();
       if (referrer) {
@@ -388,193 +418,139 @@ function App() {
           source = 'social';
         }
       }
-      
-      let directCount = data.sourceShare.direct || 45;
-      let socialCount = data.sourceShare.social || 35;
-      let searchCount = data.sourceShare.search || 20;
 
-      if (source === 'search') {
-        searchCount += 1;
-      } else if (source === 'social') {
-        socialCount += 1;
+      const sourceCounts = {
+        direct: data.sourceCounts?.direct || 0,
+        social: data.sourceCounts?.social || 0,
+        search: data.sourceCounts?.search || 0
+      };
+      sourceCounts[source] += 1;
+      data.sourceCounts = sourceCounts;
+
+      const totalSource = sourceCounts.direct + sourceCounts.social + sourceCounts.search;
+      if (totalSource > 0) {
+        const directPct = Math.round((sourceCounts.direct / totalSource) * 100);
+        const socialPct = Math.round((sourceCounts.social / totalSource) * 100);
+        data.sourceShare = {
+          direct: directPct,
+          social: socialPct,
+          search: Math.max(0, 100 - directPct - socialPct)
+        };
       } else {
-        directCount += 1;
+        data.sourceShare = { direct: 0, social: 0, search: 0 };
       }
 
-      const totalSource = directCount + socialCount + searchCount;
-      data.sourceShare.direct = Math.round((directCount / totalSource) * 100);
-      data.sourceShare.social = Math.round((socialCount / totalSource) * 100);
-      data.sourceShare.search = 100 - data.sourceShare.direct - data.sourceShare.social;
+      if (!data.projectClicks || typeof data.projectClicks !== 'object') {
+        data.projectClicks = {};
+      }
+      if (!data.categoryViews || typeof data.categoryViews !== 'object') {
+        data.categoryViews = {};
+      }
 
-      // 5. Make sure all current projects exist in projectClicks
-      if (!data.projectClicks) data.projectClicks = {};
-      loadedProjects.forEach(p => {
-        if (data.projectClicks[p.id] === undefined) {
-          data.projectClicks[p.id] = Math.floor(Math.random() * 15) + 5;
-        }
-      });
-
-      // Save back
       localStorage.setItem('portfolio_analytics', JSON.stringify(data));
-      try {
-        await fetch('./api/analytics', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        });
-      } catch (e) {
-        // Fallback for static hosting
+      if (import.meta.env.DEV) {
+        try {
+          await fetch('./api/analytics', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+          });
+        } catch {
+          // Non-blocking in dev
+        }
       }
-    } catch (err) {
-      console.error('Failed to track page view', err);
+    } catch {
+      // Analytics non-blocking
     }
   };
 
-  const trackProjectClick = async (projectId) => {
+  const trackProjectClick = useCallback(async (projectId) => {
     try {
       let data = {};
       try {
-        const res = await fetch('./api/analytics');
-        if (res.ok) {
-          data = await res.json();
-        }
-      } catch (err) {
-        console.warn('API analytics load failed, using local storage fallback', err);
+        data = JSON.parse(localStorage.getItem('portfolio_analytics') || '{}');
+      } catch {
+        data = {};
       }
 
-      if (!data || Object.keys(data).length === 0) {
+      if (import.meta.env.DEV) {
         try {
-          data = JSON.parse(localStorage.getItem('portfolio_analytics') || '{}');
-        } catch (e) {
-          data = {};
+          const res = await fetch('./api/analytics');
+          if (res.ok) {
+            const serverData = await res.json();
+            if (serverData && Object.keys(serverData).length > 0) data = serverData;
+          }
+        } catch {
+          // Fallback to localStorage
         }
       }
 
-      if (!data || Object.keys(data).length === 0) {
-        data = {
-          totalViews: 1,
-          totalClicks: 1,
-          dailyViews: [0, 0, 0, 0, 0, 0, 0],
-          projectClicks: { [projectId]: 1 },
-          categoryViews: {
-            all: 0,
-            photography: 0,
-            videography: 0,
-            design: 0,
-            uiux: 0
-          },
-          deviceShare: { mobile: 50, desktop: 50 },
-          sourceShare: { direct: 100, social: 0, search: 0 }
-        };
-      } else {
-        if (!data.projectClicks) data.projectClicks = {};
-        data.projectClicks[projectId] = (data.projectClicks[projectId] || 0) + 1;
-        data.totalClicks = (data.totalClicks || 0) + 1;
+      if (!data || typeof data !== 'object' || data.version !== 2) {
+        data = { version: 2 };
       }
 
-      // Save back
-      localStorage.setItem('portfolio_analytics', JSON.stringify(data));
-      try {
-        await fetch('./api/analytics', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        });
-      } catch (e) {
-        // Fallback for static hosting
+      if (!data.projectClicks) data.projectClicks = {};
+      data.projectClicks[projectId] = (data.projectClicks[projectId] || 0) + 1;
+      data.totalClicks = (data.totalClicks || 0) + 1;
+
+      const proj = projects.find(p => p.id === projectId);
+      if (proj && proj.category) {
+        if (!data.categoryViews) data.categoryViews = {};
+        data.categoryViews[proj.category] = (data.categoryViews[proj.category] || 0) + 1;
       }
-    } catch (err) {
-      console.error('Failed to track project click', err);
+
+      localStorage.setItem('portfolio_analytics', JSON.stringify(data));
+      if (import.meta.env.DEV) {
+        try {
+          await fetch('./api/analytics', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+          });
+        } catch {
+          // Non-blocking in dev
+        }
+      }
+    } catch {
+      // Analytics non-blocking
     }
-  };
+  }, [projects]);
+
   const [activeCategory, setActiveCategory] = useState('all');
   const [viewMode, setViewMode] = useState('grid');
   const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [hasOpenedAdmin, setHasOpenedAdmin] = useState(false);
+  const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light');
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
   const [isLoading, setIsLoading] = useState(true);
-  const [lanyardRight, setLanyardRight] = useState('220px');
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1024);
   const [lanyardReady, setLanyardReady] = useState(false);
   const lanyardWrapperRef = useRef(null);
   const [isLanyardIntersecting, setIsLanyardIntersecting] = useState(true);
-
-  // Contact Form States
-  const [contactName, setContactName] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
-  const [contactSubject, setContactSubject] = useState('');
-  const [contactMessage, setContactMessage] = useState('');
-  const [isSendingMessage, setIsSendingMessage] = useState(false);
-
-  const handleContactSubmit = async (e) => {
-    e.preventDefault();
-    if (!contactName || !contactEmail || !contactMessage) {
-      addToast('Harap isi nama, email, dan pesan Anda!', 'error');
-      return;
-    }
-    
-    setIsSendingMessage(true);
-    try {
-      let success = false;
-      const messageData = {
-        name: contactName,
-        email: contactEmail,
-        subject: contactSubject,
-        message: contactMessage
-      };
-
-      try {
-        const res = await fetch('./api/messages', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(messageData)
-        });
-        if (res.ok) {
-          success = true;
-        }
-      } catch (err) {
-        console.warn('API message call failed, using localStorage fallback', err);
-      }
-
-      if (!success) {
-        // Fallback for static hosting
-        const localMsgs = JSON.parse(localStorage.getItem('local_messages') || '[]');
-        const newMsg = {
-          id: Date.now().toString(),
-          ...messageData,
-          date: new Date().toISOString()
-        };
-        localMsgs.push(newMsg);
-        localStorage.setItem('local_messages', JSON.stringify(localMsgs));
-      }
-
-      addToast('Pesan Anda berhasil dikirim!', 'success');
-      setContactName('');
-      setContactEmail('');
-      setContactSubject('');
-      setContactMessage('');
-    } catch (err) {
-      addToast('Gagal mengirim pesan: ' + err.message, 'error');
-    } finally {
-      setIsSendingMessage(false);
-    }
-  };
+  const [isMarqueePaused, setIsMarqueePaused] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 
   useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
+    const checkViewport = () => {
+      setIsMobile(window.innerWidth < 1024);
     };
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
+    checkViewport();
+    window.addEventListener('resize', checkViewport);
+    return () => window.removeEventListener('resize', checkViewport);
   }, []);
 
   // Initialize Global Lenis Smooth Scroll synchronized with GSAP ScrollTrigger
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
     const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      duration: 1.15,
+      easing: (val) => Math.min(1, 1.001 - Math.pow(2, -10 * val)),
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
@@ -583,10 +559,9 @@ function App() {
       infinite: false,
     });
 
-    // Synchronize Lenis scroll position with GSAP ScrollTrigger
+    lenisRef.current = lenis;
     lenis.on('scroll', ScrollTrigger.update);
 
-    // Run Lenis updates within GSAP's ticker for perfectly synced frames
     const updateTicker = (time) => {
       lenis.raf(time * 1000);
     };
@@ -597,84 +572,49 @@ function App() {
     return () => {
       gsap.ticker.remove(updateTicker);
       lenis.destroy();
+      lenisRef.current = null;
     };
   }, []);
 
+  // Pause global Lenis & lock root scroll cleanly whenever Preloader, Modal, or Admin Drawer is open
+  useEffect(() => {
+    const shouldLock = isLoading || isAdminOpen || isProjectModalOpen;
+    if (shouldLock) {
+      lenisRef.current?.stop();
+      document.documentElement.classList.add('lenis-stopped');
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.documentElement.classList.remove('lenis-stopped');
+      document.body.style.overflow = '';
+      lenisRef.current?.start();
+    }
+    return () => {
+      document.documentElement.classList.remove('lenis-stopped');
+      document.body.style.overflow = '';
+    };
+  }, [isLoading, isAdminOpen, isProjectModalOpen]);
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute('data-mode', theme);
     localStorage.setItem('theme', theme);
   }, [theme]);
 
-  // Lock scroll when preloader is loading
-  useEffect(() => {
-    if (isLoading) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isLoading]);
-
-  // Dynamically position the lanyard between "Tentang Saya" and "Kontak" links
-  useEffect(() => {
-    const updateLanyardPosition = () => {
-      const aboutLink = document.getElementById('nav-link-about');
-      const contactLink = document.getElementById('nav-link-contact');
-      const container = document.querySelector('.navbar .container');
-      
-      if (aboutLink && contactLink && container) {
-        const rectAbout = aboutLink.getBoundingClientRect();
-        const rectContact = contactLink.getBoundingClientRect();
-        const rectContainer = container.getBoundingClientRect();
-        
-        // Calculate the center of each link relative to the container's right edge
-        const centerAboutRight = rectContainer.right - (rectAbout.left + rectAbout.width / 2);
-        const centerContactRight = rectContainer.right - (rectContact.left + rectContact.width / 2);
-        
-        // The midpoint is the average of the two offsets
-        const midpointRight = (centerAboutRight + centerContactRight) / 2;
-        
-        setLanyardRight(`${midpointRight}px`);
-      }
-    };
-
-    if (!isLoading) {
-      updateLanyardPosition();
-      
-      window.addEventListener('resize', updateLanyardPosition);
-      // Run it after brief delays to ensure fonts are loaded and layout is fully settled
-      const timer1 = setTimeout(updateLanyardPosition, 100);
-      const timer2 = setTimeout(updateLanyardPosition, 1000);
-      
-      return () => {
-        window.removeEventListener('resize', updateLanyardPosition);
-        clearTimeout(timer1);
-        clearTimeout(timer2);
-      };
-    }
-  }, [isLoading]);
-
-  // Defer Lanyard (Three.js) loading until page is idle to avoid blocking TBT
   useEffect(() => {
     if (isLoading || isMobile) return;
-    
+
     const loadLanyard = () => {
-      // Use requestIdleCallback if available, fallback to setTimeout
       if ('requestIdleCallback' in window) {
-        requestIdleCallback(() => setLanyardReady(true), { timeout: 3000 });
+        requestIdleCallback(() => setLanyardReady(true), { timeout: 2200 });
       } else {
-        setTimeout(() => setLanyardReady(true), 2000);
+        setTimeout(() => setLanyardReady(true), 1200);
       }
     };
-    
-    // Wait a tick after preloader finishes to let paint happen first
-    const timer = setTimeout(loadLanyard, 500);
+
+    const timer = setTimeout(loadLanyard, 350);
     return () => clearTimeout(timer);
   }, [isLoading, isMobile]);
 
-  // Observer to unmount Lanyard when scrolled off-screen (saves 100% GPU load on rest of page)
   useEffect(() => {
     if (isMobile || !lanyardReady) return;
 
@@ -682,7 +622,7 @@ function App() {
       ([entry]) => {
         setIsLanyardIntersecting(entry.isIntersecting);
       },
-      { root: null, rootMargin: '2000px', threshold: 0 }
+      { root: null, rootMargin: '1600px', threshold: 0 }
     );
 
     const currentWrapper = lanyardWrapperRef.current;
@@ -697,21 +637,18 @@ function App() {
     };
   }, [isMobile, lanyardReady]);
 
-  // Premium Circular Ripple Theme Transition using View Transitions API
   const toggleTheme = (e) => {
     const newTheme = theme === 'light' ? 'dark' : 'light';
 
-    if (!document.startViewTransition) {
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setTheme(newTheme);
       return;
     }
 
-    // Capture click coordinate or fall back to center of button if triggered via keyboard
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX || (rect.left + rect.width / 2);
     const y = e.clientY || (rect.top + rect.height / 2);
 
-    // Calculate maximum radius to cover the entire viewport
     const endRadius = Math.hypot(
       Math.max(x, window.innerWidth - x),
       Math.max(y, window.innerHeight - y)
@@ -732,17 +669,14 @@ function App() {
           ]
         },
         {
-          duration: 650, // elegant sweeping speed
-          easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+          duration: 550,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
           pseudoElement: '::view-transition-new(root)'
         }
       );
     });
   };
 
-
-
-  // Load portfolio projects on mount
   useEffect(() => {
     const fetchProjects = async () => {
       try {
@@ -750,9 +684,8 @@ function App() {
         try {
           const res = await fetch('./data.json');
           if (res.ok) {
-            serverProjects = await res.json();
-          } else {
-            console.warn('API data.json returned not ok status:', res.status);
+            const parsed = await res.json();
+            if (Array.isArray(parsed)) serverProjects = parsed;
           }
         } catch (err) {
           console.warn('Failed to fetch data.json, using local storage fallback', err);
@@ -761,55 +694,36 @@ function App() {
         let localProjects = [];
         try {
           localProjects = JSON.parse(localStorage.getItem('local_portfolio_projects') || '[]');
-          if (!Array.isArray(localProjects)) {
-            localProjects = [];
-          }
-        } catch (err) {
-          console.warn('Failed to parse local_portfolio_projects', err);
+          if (!Array.isArray(localProjects)) localProjects = [];
+        } catch {
+          localProjects = [];
         }
-        
-        // Merge: avoid duplicates by ID
-        const merged = [...localProjects];
-        serverProjects.forEach(sp => {
-          if (!merged.some(mp => mp.id === sp.id)) {
-            merged.push(sp);
-          }
-        });
-        
-        // Normalize absolute paths (e.g. "/uploads/...") to relative paths ("uploads/...") for GitHub Pages
-        const normalizePath = (pathOrObj) => {
-          if (!pathOrObj) return pathOrObj;
-          
-          // If it's a string:
-          if (typeof pathOrObj === 'string') {
-            if (pathOrObj.startsWith('/uploads/')) {
-              return pathOrObj.substring(1);
-            }
-            return pathOrObj;
-          }
-          
-          // If it's an object:
-          if (typeof pathOrObj === 'object' && pathOrObj.url) {
-            const normalizedUrl = pathOrObj.url.startsWith('/uploads/') 
-              ? pathOrObj.url.substring(1) 
-              : pathOrObj.url;
-            return {
-              ...pathOrObj,
-              url: normalizedUrl
-            };
-          }
-          
-          return pathOrObj;
-        };
 
-        const normalized = merged.map(proj => ({
-          ...proj,
-          mediaUrl: normalizePath(proj.mediaUrl),
-          gallery: proj.gallery ? proj.gallery.map(normalizePath) : []
-        }));
+        let deletedIds = [];
+        try {
+          deletedIds = JSON.parse(localStorage.getItem('local_deleted_project_ids') || '[]');
+          if (!Array.isArray(deletedIds)) deletedIds = [];
+        } catch {
+          deletedIds = [];
+        }
 
+        const deletedSet = new Set(deletedIds);
+        const activeServer = serverProjects.filter(sp => sp && sp.id && !deletedSet.has(sp.id));
+
+        let combined = [];
+        if (activeServer.length > 0) {
+          const localById = new Map(localProjects.filter(lp => lp && lp.id).map(lp => [lp.id, lp]));
+          const serverIds = new Set(activeServer.map(sp => sp.id));
+          const unsyncedOfflineOnly = localProjects.filter(lp => lp && lp.id && !serverIds.has(lp.id));
+          const mergedServer = activeServer.map(sp => localById.get(sp.id) || sp);
+          combined = [...unsyncedOfflineOnly, ...mergedServer];
+        } else {
+          combined = localProjects.filter(lp => lp && lp.id && !deletedSet.has(lp.id));
+        }
+
+        const normalized = normalizeProjects(combined);
         setProjects(normalized);
-        await trackPageView(normalized);
+        await trackPageView();
       } catch (err) {
         console.error('CRITICAL ERROR IN MOUNT:', err);
         setMountError(err.message + '\nStack:\n' + err.stack);
@@ -819,580 +733,638 @@ function App() {
     fetchProjects();
   }, []);
 
-  // GSAP + ScrollTrigger animations for sections & reveal elements
+  // Fluid GSAP + ScrollTrigger choreography (manifesto word scrub, staggered modules, parallax masthead)
   useEffect(() => {
-    // Ensure all reveal elements are marked visible for base styles
-    document.querySelectorAll('.reveal').forEach(el => el.classList.add('visible'));
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
 
     const ctx = gsap.context(() => {
-      // 1. Animate section headers
+      // Subtle scroll-linked horizontal drift on outer masthead wrapper (isolated from Motion h1 transform)
+      gsap.to('.hero-wordmark-drift', {
+        xPercent: -2.5,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.hero',
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.7,
+        },
+      });
+
+      // Progressive word-by-word illumination on the Studio Manifesto
+      const manifestoWords = gsap.utils.toArray('.manifesto-word');
+      if (manifestoWords.length > 0) {
+        gsap.fromTo(
+          manifestoWords,
+          { opacity: 0.38 },
+          {
+            opacity: 1,
+            stagger: 0.04,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '.manifesto-section',
+              start: 'top 92%',
+              end: 'top 42%',
+              scrub: 0.4,
+            },
+          }
+        );
+      }
+
+      // Smooth architectural entrance for section headers
       gsap.utils.toArray('.section-header').forEach((header) => {
         gsap.from(header, {
           scrollTrigger: {
             trigger: header,
-            start: 'top 85%',
-            toggleActions: 'play none none reverse',
+            start: 'top 88%',
+            once: true,
           },
-          y: 35,
+          y: 26,
           opacity: 0,
-          duration: 0.8,
+          duration: 0.75,
           ease: 'power3.out',
+          immediateRender: false,
+          clearProps: 'transform,opacity',
         });
       });
 
-      // 2. Animate services cards with stagger
-      const serviceCards = document.querySelectorAll('.services-grid > *');
-      if (serviceCards.length > 0) {
-        gsap.from(serviceCards, {
+      // Stair-stepped fluid entrance on Service cards
+      const serviceCells = document.querySelectorAll('.service-step-card');
+      if (serviceCells.length > 0) {
+        gsap.from(serviceCells, {
           scrollTrigger: {
-            trigger: '.services-grid',
-            start: 'top 80%',
-            toggleActions: 'play none none reverse',
+            trigger: '.services-step-grid',
+            start: 'top 85%',
+            once: true,
           },
-          y: 40,
+          y: 34,
           opacity: 0,
-          duration: 0.8,
-          stagger: 0.12,
+          duration: 0.75,
+          stagger: 0.1,
           ease: 'power3.out',
+          immediateRender: false,
+          clearProps: 'transform,opacity',
         });
       }
 
-      // 3. Animate timeline columns and items
-      gsap.utils.toArray('.timeline-col').forEach((col) => {
-        const items = col.querySelectorAll('.timeline-item');
-        if (items.length > 0) {
-          gsap.from(items, {
-            scrollTrigger: {
-              trigger: col,
-              start: 'top 82%',
-              toggleActions: 'play none none reverse',
-            },
-            y: 30,
-            opacity: 0,
-            duration: 0.7,
-            stagger: 0.12,
-            ease: 'power3.out',
-          });
-        }
-      });
-
-      // 4. Animate contact cards
-      const contactCards = document.querySelectorAll('.contact-grid > *');
-      if (contactCards.length > 0) {
-        gsap.from(contactCards, {
+      // Smooth horizontal reveal on Timeline rows
+      const timelineRows = document.querySelectorAll('.timeline-editorial-row');
+      if (timelineRows.length > 0) {
+        gsap.from(timelineRows, {
           scrollTrigger: {
-            trigger: '.contact-grid',
+            trigger: '.timeline-columns',
             start: 'top 85%',
-            toggleActions: 'play none none reverse',
+            once: true,
           },
-          y: 35,
+          y: 22,
           opacity: 0,
-          duration: 0.8,
-          stagger: 0.15,
+          duration: 0.65,
+          stagger: 0.08,
           ease: 'power3.out',
+          immediateRender: false,
+          clearProps: 'transform,opacity',
         });
       }
     });
 
-    ScrollTrigger.refresh();
+    const refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 120);
 
     return () => {
+      clearTimeout(refreshTimer);
       ctx.revert();
     };
-  }, [projects, activeCategory, viewMode]);
+  }, [projects, activeCategory, viewMode, lang]);
 
-  // Handler to add a Toast
-  const addToast = (message, type = 'success') => {
-    const id = Date.now();
+  const addToast = useCallback((message, type = 'success') => {
+    const id = ++toastSeqRef.current;
     setToasts((prev) => [...prev, { id, message, type }]);
     setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
+      setToasts((prev) => prev.filter((toastItem) => toastItem.id !== id));
     }, 3500);
-  };
+  }, []);
 
+  const scrollToSection = useCallback((id) => {
+    setMobileMenuOpen(false);
+    if (id === 'top') {
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(0, { duration: 1.1 });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
 
-
-  // Scroll to section helper
-  const scrollToSection = (id) => {
     const element = document.getElementById(id);
     if (element) {
-      const offset = 80; // height of navbar
-      const bodyRect = document.body.getBoundingClientRect().top;
-      const elementRect = element.getBoundingClientRect().top;
-      const elementPosition = elementRect - bodyRect;
-      const offsetPosition = elementPosition - offset;
-
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: 'smooth'
-      });
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(element, { offset: -72, duration: 1.15 });
+      } else {
+        const offset = 72;
+        const top = element.getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo({ top, behavior: 'smooth' });
+      }
     }
-    setMobileMenuOpen(false);
+  }, []);
+
+  const handleServiceSelect = (filterCategory) => {
+    if (filterCategory) {
+      setActiveCategory(filterCategory);
+      setViewMode('grid');
+    }
+    scrollToSection('work');
   };
+
+  const handleSpotlightMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--spot-x', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
+  };
+
+  const manifestoWords = t.manifesto.statement.split(' ');
 
   return (
     <div className="app-wrapper">
       {mountError && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          background: '#dc3545',
-          color: '#fff',
-          padding: '1.5rem',
-          zIndex: 999999,
-          fontFamily: 'monospace',
-          whiteSpace: 'pre-wrap',
-          fontSize: '14px',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
-          borderBottom: '3px solid #721c24'
-        }}>
-          <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '16px', fontWeight: 'bold' }}>⚠️ Critical Error during Page Load:</span>
-              <button 
-                onClick={() => setMountError(null)} 
-                style={{ 
-                  background: 'rgba(255,255,255,0.2)', 
-                  border: '1px solid #fff', 
-                  color: '#fff', 
-                  padding: '2px 8px', 
-                  borderRadius: '3px', 
-                  cursor: 'pointer' 
-                }}
+        <div className="mount-error-banner" role="alert">
+          <div className="container mount-error-inner">
+            <div className="mount-error-header">
+              <span className="mount-error-title">
+                <AlertTriangle size={18} aria-hidden="true" />
+                <span>Critical Error during Page Load</span>
+              </span>
+              <button
+                type="button"
+                className="mount-error-close"
+                onClick={() => setMountError(null)}
               >
                 Tutup
               </button>
             </div>
-            <div>{mountError}</div>
+            <div className="mount-error-body">{mountError}</div>
           </div>
         </div>
       )}
-      {/* Navigation Bar */}
-      <nav className="navbar">
+
+      {/* Architectural Glass-Obsidian Navbar */}
+      <nav className="navbar" aria-label={lang === 'id' ? 'Navigasi Utama' : 'Primary Navigation'}>
         <div className="container navbar-inner">
-          <a href="#" className="logo" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
-            Ahmad Nafi <span>Portfolio</span>
+          <a
+            href="#about"
+            className="logo"
+            onClick={(e) => {
+              e.preventDefault();
+              scrollToSection('top');
+            }}
+          >
+            AHMAD NAFI<span className="logo-reg" aria-hidden="true">®</span>
           </a>
 
-          <div className="nav-actions">
-            {/* Desktop Nav Links */}
-            <div className="nav-links">
-              <a href="#work" className="nav-link" onClick={(e) => { e.preventDefault(); scrollToSection('work'); }}>{t.nav.work}</a>
-              <a id="nav-link-about" href="#about" className="nav-link" onClick={(e) => { e.preventDefault(); scrollToSection('about'); }}>{t.nav.about}</a>
-              <a id="nav-link-contact" href="#contact" className="nav-link" onClick={(e) => { e.preventDefault(); scrollToSection('contact'); }}>{t.nav.contact}</a>
-            </div>
+          <div className="nav-links">
+            <a
+              href="#work"
+              className="nav-link"
+              onClick={(e) => { e.preventDefault(); scrollToSection('work'); }}
+            >
+              <span className="nav-dot" aria-hidden="true" />
+              <span>{t.nav.work}</span>
+            </a>
+            <a
+              href="#services"
+              className="nav-link"
+              onClick={(e) => { e.preventDefault(); scrollToSection('services'); }}
+            >
+              <span className="nav-dot" aria-hidden="true" />
+              <span>{t.nav.services}</span>
+            </a>
+            <a
+              id="nav-link-about"
+              href="#timeline"
+              className="nav-link"
+              onClick={(e) => { e.preventDefault(); scrollToSection('timeline'); }}
+            >
+              <span className="nav-dot" aria-hidden="true" />
+              <span>{t.nav.about}</span>
+            </a>
+          </div>
 
-            <button 
-              className="btn-icon language-toggle" 
+          <div className="nav-actions">
+            <a
+              id="nav-link-contact"
+              href="#contact"
+              className="nav-link-cta"
+              onClick={(e) => { e.preventDefault(); scrollToSection('contact'); }}
+            >
+              <span className="cta-live-dot" aria-hidden="true" />
+              <span>{t.nav.contact}</span>
+            </a>
+
+            <button
+              type="button"
+              className="btn-icon language-toggle"
               onClick={() => setLang(lang === 'id' ? 'en' : 'id')}
-              title={lang === 'id' ? 'Switch to English' : 'Ubah ke Bahasa Indonesia'}
-              aria-label={lang === 'id' ? 'Switch to English' : 'Ubah ke Bahasa Indonesia'}
-              style={{ marginRight: '0.25rem' }}
+              title={lang === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}
+              aria-label={lang === 'id' ? 'Ganti bahasa ke Inggris' : 'Switch language to Indonesian'}
             >
-              <span style={{ fontSize: '0.85rem', fontWeight: '800', fontFamily: 'var(--font-sans)', letterSpacing: '0.05em' }}>
-                {lang === 'id' ? 'EN' : 'ID'}
-              </span>
+              {lang === 'id' ? 'EN' : 'ID'}
             </button>
-            <button 
-              className="btn-icon theme-toggle" 
+
+            <button
+              type="button"
+              className="btn-icon theme-toggle"
               onClick={toggleTheme}
-              title={theme === 'light' ? 'Mode Gelap' : 'Mode Terang'}
+              title={theme === 'light' ? 'Dark Mode' : 'Light Mode'}
               aria-label={theme === 'light' ? 'Aktifkan Mode Gelap' : 'Aktifkan Mode Terang'}
-              style={{ marginRight: '0.25rem' }}
             >
-              {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+              {theme === 'light' ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
             </button>
-            <button 
+
+            <button
+              type="button"
               className="btn-icon mobile-toggle"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? 'Tutup Menu' : 'Buka Menu Navigasi'}
+              aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+              {mobileMenuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Menu Panel */}
         <AnimatePresence>
           {mobileMenuOpen && (
-            <motion.div 
+            <motion.div
+              className="mobile-menu-panel"
               initial={{ opacity: 0, y: -12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.22, ease: 'easeOut' }}
-              style={{
-                position: 'absolute',
-                top: '80px',
-                left: 0,
-                right: 0,
-                background: 'var(--bg-primary)',
-                borderBottom: '1px solid var(--border-color)',
-                padding: '1.5rem 2rem',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '1.25rem',
-                zIndex: 99
-              }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             >
-              <a href="#work" style={{ fontWeight: 500, color: 'var(--text-secondary)' }} onClick={(e) => { e.preventDefault(); scrollToSection('work'); }}>{t.nav.work}</a>
-              <a href="#about" style={{ fontWeight: 500, color: 'var(--text-secondary)' }} onClick={(e) => { e.preventDefault(); scrollToSection('about'); }}>{t.nav.about}</a>
-              <a href="#contact" style={{ fontWeight: 500, color: 'var(--text-secondary)' }} onClick={(e) => { e.preventDefault(); scrollToSection('contact'); }}>{t.nav.contact}</a>
+              <a href="#work" className="mobile-menu-link" onClick={(e) => { e.preventDefault(); scrollToSection('work'); }}>{t.nav.work}</a>
+              <a href="#services" className="mobile-menu-link" onClick={(e) => { e.preventDefault(); scrollToSection('services'); }}>{t.nav.services}</a>
+              <a href="#timeline" className="mobile-menu-link" onClick={(e) => { e.preventDefault(); scrollToSection('timeline'); }}>{t.nav.about}</a>
+              <a href="#contact" className="mobile-menu-link mobile-menu-link-cta" onClick={(e) => { e.preventDefault(); scrollToSection('contact'); }}>{t.nav.contact}</a>
             </motion.div>
           )}
         </AnimatePresence>
       </nav>
 
-      <main>
-      {/* Hero / Tentang Saya Section */}
-      <section className="hero" id="about">
-        {/* Lanyard container aligned with header link, but scrolls with page */}
-        <div className="hero-lanyard-alignment-container" style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 0,
-          pointerEvents: 'none',
-          zIndex: 10
-        }}>
-          <div className="container" style={{ position: 'relative', height: 0 }}>
-            <div ref={lanyardWrapperRef} className="hero-lanyard-wrapper" style={{ position: 'absolute', top: 0, right: lanyardRight }}>
-              {!isMobile && lanyardReady && isLanyardIntersecting && (
-                <Lanyard
-                  position={[0, 0, 14]}
-                  gravity={[0, -40, 0]}
-                  frontImage="./foto-depna.png"
-                  backImage="./foto-belakang.png"
-                  imageFit="cover"
-                  lanyardWidth={1.2}
-                />
-              )}
-            </div>
-          </div>
-        </div>
-        <div className="container">
-          <div className="about-grid">
-            <motion.div 
-              className="about-text"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <div className="section-tagline" style={{ marginBottom: '0.25rem' }}>{t.hero.tagline}</div>
-              <h1 className="section-title" style={{ marginBottom: '1.5rem', lineHeight: '1.05' }}>{t.hero.title}</h1>
-              <p className="about-paragraph">
-                {t.hero.p1}
-              </p>
-              <p className="about-paragraph">
-                {t.hero.p2}
-              </p>
-            </motion.div>
-          </div>
-        </div>
-      </section>
+      <main id="main">
+        {/* Section 1: Atmospheric Crimson-Obsidian Modern Brutalist Hero */}
+        <section className="hero" id="about">
+          <div className="hero-crimson-backdrop" aria-hidden="true" />
+          <div className="hero-grid-lines" aria-hidden="true" />
+          <div className="hero-ambient-orb" aria-hidden="true" />
 
-      {/* Services Section */}
-      <section id="services" className="services-section">
-        <div className="container">
-          <div className="section-header reveal">
-            <div className="section-tagline">{t.services.tagline}</div>
-            <h2 className="section-title">{t.services.title}</h2>
-          </div>
-          <div className="services-grid reveal">
-            <BorderGlow animated borderRadius={16} glowColor="12 80 60" colors={['#e54d3b', '#ff7e67', '#ffb088']}>
-              <div className="service-card" style={{ height: '100%' }}>
-                <div className="service-card-meta" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                  <span style={{ fontFamily: 'var(--font-sans)', fontSize: '0.85rem', color: 'var(--text-tertiary)' }}>01</span>
-                  <span style={{ fontSize: '1.25rem', color: 'var(--accent-color)', fontWeight: 'bold' }}>+</span>
-                </div>
-                <div className="service-card-icon" style={{ marginTop: '1.5rem', marginBottom: '0.5rem' }}>
-                  <Camera size={24} />
-                </div>
-                <h3 className="service-card-title" style={{ fontSize: '1.25rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'var(--font-sans)' }}>{t.services.photography.title}</h3>
-                <p className="service-card-description">
-                  {t.services.photography.desc}
-                </p>
-              </div>
-            </BorderGlow>
-
-            <BorderGlow animated borderRadius={16} glowColor="12 80 60" colors={['#e54d3b', '#ff7e67', '#ffb088']}>
-              <div className="service-card" style={{ height: '100%' }}>
-                <div className="service-card-meta" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                  <span style={{ fontFamily: 'var(--font-sans)', fontSize: '0.85rem', color: 'var(--text-tertiary)' }}>02</span>
-                  <span style={{ fontSize: '1.25rem', color: 'var(--accent-color)', fontWeight: 'bold' }}>+</span>
-                </div>
-                <div className="service-card-icon" style={{ marginTop: '1.5rem', marginBottom: '0.5rem' }}>
-                  <Video size={24} />
-                </div>
-                <h3 className="service-card-title" style={{ fontSize: '1.25rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'var(--font-sans)' }}>{t.services.videography.title}</h3>
-                <p className="service-card-description">
-                  {t.services.videography.desc}
-                </p>
-              </div>
-            </BorderGlow>
-
-            <BorderGlow animated borderRadius={16} glowColor="12 80 60" colors={['#e54d3b', '#ff7e67', '#ffb088']}>
-              <div className="service-card" style={{ height: '100%' }}>
-                <div className="service-card-meta" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                  <span style={{ fontFamily: 'var(--font-sans)', fontSize: '0.85rem', color: 'var(--text-tertiary)' }}>03</span>
-                  <span style={{ fontSize: '1.25rem', color: 'var(--accent-color)', fontWeight: 'bold' }}>+</span>
-                </div>
-                <div className="service-card-icon" style={{ marginTop: '1.5rem', marginBottom: '0.5rem' }}>
-                  <Palette size={24} />
-                </div>
-                <h3 className="service-card-title" style={{ fontSize: '1.25rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'var(--font-sans)' }}>{t.services.design.title}</h3>
-                <p className="service-card-description">
-                  {t.services.design.desc}
-                </p>
-              </div>
-            </BorderGlow>
-
-            <BorderGlow animated borderRadius={16} glowColor="12 80 60" colors={['#e54d3b', '#ff7e67', '#ffb088']}>
-              <div className="service-card" style={{ height: '100%' }}>
-                <div className="service-card-meta" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                  <span style={{ fontFamily: 'var(--font-sans)', fontSize: '0.85rem', color: 'var(--text-tertiary)' }}>04</span>
-                  <span style={{ fontSize: '1.25rem', color: 'var(--accent-color)', fontWeight: 'bold' }}>+</span>
-                </div>
-                <div className="service-card-icon" style={{ marginTop: '1.5rem', marginBottom: '0.5rem' }}>
-                  <Layers size={24} />
-                </div>
-                <h3 className="service-card-title" style={{ fontSize: '1.25rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', fontFamily: 'var(--font-sans)' }}>{t.services.uiux.title}</h3>
-                <p className="service-card-description">
-                  {t.services.uiux.desc}
-                </p>
-              </div>
-            </BorderGlow>
-          </div>
-        </div>
-      </section>
-
-      {/* Timeline Section */}
-      <section id="timeline" className="timeline-section">
-        <div className="container">
-          <div className="section-header reveal">
-            <div className="section-tagline">{t.timeline.tagline}</div>
-            <h2 className="section-title">{t.timeline.title}</h2>
-          </div>
-          <div className="timeline-cols-grid reveal">
-            {/* Left Column: Education */}
-            <div className="timeline-col">
-              <h3 className="timeline-col-title">{t.timeline.education}</h3>
-              <div className="timeline-container" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                <BorderGlow animated borderRadius={12} glowColor="12 80 60" colors={['#e54d3b', '#ff7e67', '#ffb088']}>
-                  <div className="timeline-item">
-                    <div className="timeline-content">
-                      <div className="timeline-card-meta" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '1.25rem' }}>
-                        <span style={{ fontFamily: 'var(--font-sans)', fontSize: '0.85rem', color: 'var(--text-tertiary)' }}>01</span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                          <span className="timeline-date">2024 - {lang === 'id' ? 'Sekarang' : 'Present'}</span>
-                          <span style={{ fontSize: '1.25rem', color: 'var(--accent-color)', fontWeight: 'bold' }}>+</span>
-                        </div>
-                      </div>
-                      <h4 className="timeline-title">{t.timeline.eduItems[0].title}</h4>
-                      <div className="timeline-subtitle">{t.timeline.eduItems[0].subtitle}</div>
-                      <p className="timeline-description">
-                        {t.timeline.eduItems[0].desc}
-                      </p>
-                    </div>
-                  </div>
-                </BorderGlow>
-
-                <BorderGlow animated borderRadius={12} glowColor="12 80 60" colors={['#e54d3b', '#ff7e67', '#ffb088']}>
-                  <div className="timeline-item">
-                    <div className="timeline-content">
-                      <div className="timeline-card-meta" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '1.25rem' }}>
-                        <span style={{ fontFamily: 'var(--font-sans)', fontSize: '0.85rem', color: 'var(--text-tertiary)' }}>02</span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                          <span className="timeline-date">2021 - 2024</span>
-                          <span style={{ fontSize: '1.25rem', color: 'var(--accent-color)', fontWeight: 'bold' }}>+</span>
-                        </div>
-                      </div>
-                      <h4 className="timeline-title">{t.timeline.eduItems[1].title}</h4>
-                      <div className="timeline-subtitle">{t.timeline.eduItems[1].subtitle}</div>
-                      <p className="timeline-description">
-                        {t.timeline.eduItems[1].desc}
-                      </p>
-                    </div>
-                  </div>
-                </BorderGlow>
-
-                <BorderGlow animated borderRadius={12} glowColor="12 80 60" colors={['#e54d3b', '#ff7e67', '#ffb088']}>
-                  <div className="timeline-item">
-                    <div className="timeline-content">
-                      <div className="timeline-card-meta" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '1.25rem' }}>
-                        <span style={{ fontFamily: 'var(--font-sans)', fontSize: '0.85rem', color: 'var(--text-tertiary)' }}>03</span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                          <span className="timeline-date">2018 - 2021</span>
-                          <span style={{ fontSize: '1.25rem', color: 'var(--accent-color)', fontWeight: 'bold' }}>+</span>
-                        </div>
-                      </div>
-                      <h4 className="timeline-title">{t.timeline.eduItems[2].title}</h4>
-                      <div className="timeline-subtitle">{t.timeline.eduItems[2].subtitle}</div>
-                      <p className="timeline-description">
-                        {t.timeline.eduItems[2].desc}
-                      </p>
-                    </div>
-                  </div>
-                </BorderGlow>
-              </div>
-            </div>
-
-            {/* Right Column: Experience */}
-            <div className="timeline-col">
-              <h3 className="timeline-col-title">{t.timeline.experience}</h3>
-              <div className="timeline-container" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                <BorderGlow animated borderRadius={12} glowColor="12 80 60" colors={['#e54d3b', '#ff7e67', '#ffb088']}>
-                  <div className="timeline-item">
-                    <div className="timeline-content">
-                      <div className="timeline-card-meta" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '1.25rem' }}>
-                        <span style={{ fontFamily: 'var(--font-sans)', fontSize: '0.85rem', color: 'var(--text-tertiary)' }}>01</span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                          <span className="timeline-date">2023 - {lang === 'id' ? 'Sekarang' : 'Present'}</span>
-                          <span style={{ fontSize: '1.25rem', color: 'var(--accent-color)', fontWeight: 'bold' }}>+</span>
-                        </div>
-                      </div>
-                      <h4 className="timeline-title">{t.timeline.expItems[0].title}</h4>
-                      <div className="timeline-subtitle">{t.timeline.expItems[0].subtitle}</div>
-                      <p className="timeline-description">
-                        {t.timeline.expItems[0].desc}
-                      </p>
-                    </div>
-                  </div>
-                </BorderGlow>
-
-                <BorderGlow animated borderRadius={12} glowColor="12 80 60" colors={['#e54d3b', '#ff7e67', '#ffb088']}>
-                  <div className="timeline-item">
-                    <div className="timeline-content">
-                      <div className="timeline-card-meta" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '1.25rem' }}>
-                        <span style={{ fontFamily: 'var(--font-sans)', fontSize: '0.85rem', color: 'var(--text-tertiary)' }}>02</span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                          <span className="timeline-date">2024 - {lang === 'id' ? 'Sekarang' : 'Present'}</span>
-                          <span style={{ fontSize: '1.25rem', color: 'var(--accent-color)', fontWeight: 'bold' }}>+</span>
-                        </div>
-                      </div>
-                      <h4 className="timeline-title">{t.timeline.expItems[1].title}</h4>
-                      <div className="timeline-subtitle">{t.timeline.expItems[1].subtitle}</div>
-                      <p className="timeline-description">
-                        {t.timeline.expItems[1].desc}
-                      </p>
-                    </div>
-                  </div>
-                </BorderGlow>
+          <div className="hero-lanyard-alignment-container">
+            <div className="container hero-lanyard-inner">
+              <div ref={lanyardWrapperRef} className="hero-lanyard-wrapper">
+                {!isMobile && lanyardReady && isLanyardIntersecting && (
+                  <ErrorBoundary fallback={null}>
+                    <Suspense fallback={null}>
+                      <Lanyard
+                        position={LANYARD_POSITION}
+                        gravity={LANYARD_GRAVITY}
+                        frontImage="./foto-depna.png"
+                        backImage="./foto-belakang.png"
+                        imageFit="cover"
+                        lanyardWidth={1.1}
+                      />
+                    </Suspense>
+                  </ErrorBoundary>
+                )}
               </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* Infinite Logo Marquee */}
-      <section className="logo-marquee-section reveal" style={{ padding: '2rem 0', display: 'flex', flexDirection: 'column', gap: '2rem', overflow: 'hidden' }}>
-        <ScrollVelocity
-          texts={[
-            <div style={{ display: 'flex', gap: '5rem', alignItems: 'center', paddingRight: '5rem' }}>
-              {toolsMarquee.map((tool, idx) => (
-                <div key={idx} className="scroll-logo-node">
-                  {tool.node}
-                </div>
-              ))}
-            </div>,
-            <div style={{ display: 'flex', gap: '5rem', alignItems: 'center', paddingRight: '5rem' }}>
-              {[...toolsMarquee].reverse().map((tool, idx) => (
-                <div key={idx} className="scroll-logo-node">
-                  {tool.node}
-                </div>
-              ))}
-            </div>
-          ]}
-          velocity={55}
-          numCopies={6}
-          damping={50}
-          stiffness={200}
-        />
-      </section>
-
-      {/* Work / Portfolio Section */}
-      <section id="work" className="portfolio-section">
-        <div className="container">
-          <div className="section-header reveal">
-            <div className="section-tagline">{t.portfolio.tagline}</div>
-            <h2 className="section-title">{t.portfolio.title}</h2>
-          </div>
-          
-          <PortfolioGrid 
-            projects={projects}
-            activeCategory={activeCategory}
-            setActiveCategory={setActiveCategory}
-            viewMode={viewMode}
-            setViewMode={setViewMode}
-            addToast={addToast}
-            onTrackProjectClick={trackProjectClick}
-            lang={lang}
-          />
-        </div>
-      </section>
-
-      {/* Contact Section */}
-      <section id="contact" className="contact-section">
-        <div className="container">
-          <div className="section-header reveal">
-            <div className="section-tagline">{t.contact.tagline}</div>
-            <h2 className="section-title">{t.contact.title}</h2>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '850px' }} className="reveal">
-            <p style={{ color: 'var(--text-secondary)', fontSize: '1.2rem', lineHeight: '1.65' }}>
-              {lang === 'id' 
-                ? 'Apakah Anda memiliki proyek menarik, butuh dokumentasi visual, atau ingin merancang antarmuka aplikasi? Hubungi saya secara langsung melalui email atau media sosial di bawah ini.' 
-                : 'Do you have an exciting project, need visual documentation, or want to design an app interface? Reach out to me directly via email or social media below.'}
-            </p>
-            
-            <div>
-              <a 
-                href="mailto:mnafi151@gmail.com" 
-                style={{ 
-                  fontFamily: 'var(--font-sans)', 
-                  fontSize: 'clamp(2rem, 5vw, 3.5rem)', 
-                  fontWeight: '700', 
-                  letterSpacing: '-0.03em', 
-                  color: 'var(--text-primary)',
-                  borderBottom: '2px solid var(--text-primary)',
-                  paddingBottom: '0.5rem',
-                  display: 'inline-block',
-                  lineHeight: '1.1',
-                  transition: 'var(--transition-smooth)'
-                }}
-                className="contact-email-link"
+          <div className="container hero-layout">
+            <div className="hero-top-grid">
+              <motion.div
+                className="hero-intro-block"
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
               >
-                mnafi151@gmail.com
-              </a>
+                <div className="hero-status-row">
+                  <div className="hero-status-pill">
+                    <span className="hero-status-dot" aria-hidden="true" />
+                    <span>{t.hero.availability}</span>
+                  </div>
+                  <span className="hero-lanyard-tag num">{t.hero.lanyardHint}</span>
+                </div>
+
+                <p className="hero-role-lead">{t.hero.role}</p>
+                <p className="hero-summary-copy">{t.hero.summary}</p>
+
+                <div className="hero-actions">
+                  <button
+                    type="button"
+                    className="btn btn-hero-primary"
+                    onClick={() => scrollToSection('work')}
+                  >
+                    <span>{t.hero.ctaWork}</span>
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                  </button>
+                  <a
+                    href="#contact"
+                    className="btn btn-hero-ghost"
+                    onClick={(e) => { e.preventDefault(); scrollToSection('contact'); }}
+                  >
+                    <span>{t.hero.ctaContact}</span>
+                  </a>
+                </div>
+              </motion.div>
+
+              <div className="hero-lanyard-stage-spacer" aria-hidden="true" />
             </div>
 
+            <div className="hero-bottom-lockup">
+              <div className="hero-bottom-meta-row">
+                <motion.ul
+                  className="hero-disciplines-bar"
+                  aria-label={lang === 'id' ? 'Bidang Keahlian' : 'Core Disciplines'}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.7, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {t.hero.disciplines.map((item, idx) => (
+                    <li key={idx} className="hero-discipline-chip">
+                      <span className="hero-discipline-index num">0{idx + 1}</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </motion.ul>
+                <div className="hero-studio-meta num" aria-hidden="true">
+                  <span>KALUNA VISUAL // IDN</span>
+                </div>
+              </div>
+
+              <div className="hero-wordmark-mask">
+                <div className="hero-wordmark-drift">
+                  <motion.h1
+                    className="hero-brand-wordmark"
+                    initial={{ y: '100%', opacity: 0 }}
+                    animate={{ y: '0%', opacity: 1 }}
+                    transition={{ duration: 0.85, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    AHMAD NAFI<span className="wordmark-reg" aria-hidden="true">®</span>
+                  </motion.h1>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
+        {/* Section 1B: Editorial Manifesto Statement + Fluid Tools Marquee */}
+        <section className="manifesto-section" aria-label={t.manifesto.eyebrow}>
+          <div className="container manifesto-grid">
+            <div className="manifesto-eyebrow">
+              <span className="eyebrow-dot" aria-hidden="true" />
+              <span>{t.manifesto.eyebrow}</span>
+            </div>
+            <p className="manifesto-statement">
+              {manifestoWords.map((word, idx) => (
+                <span key={idx} className="manifesto-word">
+                  {word}{' '}
+                </span>
+              ))}
+            </p>
+          </div>
+
+          <div className="logo-marquee-section">
+            <div className="container marquee-control-bar">
+              <span className="marquee-caption num">
+                {lang === 'id' ? 'EKOSISTEM & PERANGKAT PRODUKSI' : 'CREATIVE & PRODUCTION STACK'}
+              </span>
+              <button
+                type="button"
+                className="marquee-pause-btn"
+                onClick={() => setIsMarqueePaused(prev => !prev)}
+                aria-pressed={isMarqueePaused}
+              >
+                {isMarqueePaused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
+                <span>{isMarqueePaused ? (lang === 'id' ? 'Putar' : 'Play') : (lang === 'id' ? 'Jeda' : 'Pause')}</span>
+              </button>
+            </div>
+
+            <div
+              className={`marquee-track-shell ${isMarqueePaused ? 'is-paused' : ''}`}
+              onMouseEnter={() => setIsMarqueePaused(true)}
+              onMouseLeave={() => setIsMarqueePaused(false)}
+              onFocusCapture={() => setIsMarqueePaused(true)}
+              onBlurCapture={() => setIsMarqueePaused(false)}
+            >
+              {isMarqueePaused ? (
+                <div className="container marquee-static-row">
+                  {toolsMarquee.map((tool, idx) => (
+                    <div key={idx} className="scroll-logo-node marquee-static-item">
+                      {tool.node}
+                      <span>{tool.title}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <ScrollVelocity
+                  texts={[
+                    <div key="row-1" className="marquee-inline-row">
+                      {toolsMarquee.map((tool, idx) => (
+                        <div key={idx} className="scroll-logo-node marquee-brand-pill">
+                          {tool.node}
+                          <span className="marquee-brand-name">{tool.title}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ]}
+                  velocity={38}
+                  numCopies={6}
+                  damping={50}
+                  stiffness={220}
+                />
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Section 2: Selected Works & Interactive Web Preview */}
+        <section id="work" className="portfolio-section">
+          <div className="container">
+            <div className="section-header section-header-split">
+              <div className="section-title-stack">
+                <div className="section-eyebrow">
+                  <span className="eyebrow-dot" aria-hidden="true" />
+                  <span>{t.portfolio.eyebrow}</span>
+                </div>
+                <h2 className="section-title">{t.portfolio.title}</h2>
+              </div>
+              <p className="section-lead">{t.portfolio.lead}</p>
+            </div>
+
+            <PortfolioGrid
+              projects={projects}
+              activeCategory={activeCategory}
+              setActiveCategory={setActiveCategory}
+              viewMode={viewMode}
+              setViewMode={setViewMode}
+              addToast={addToast}
+              onTrackProjectClick={trackProjectClick}
+              onModalStateChange={setIsProjectModalOpen}
+              lang={lang}
+            />
+          </div>
+        </section>
+
+        {/* Section 3: Stair-Stepped Architectural Services Matrix */}
+        <section id="services" className="services-section">
+          <div className="container">
+            <div className="section-header section-header-split">
+              <div className="section-title-stack">
+                <div className="section-eyebrow">
+                  <span className="eyebrow-dot" aria-hidden="true" />
+                  <span>{t.services.eyebrow}</span>
+                </div>
+                <h2 className="section-title">{t.services.title}</h2>
+              </div>
+              <p className="section-lead">{t.services.lead}</p>
+            </div>
+
+            <ol className="services-step-grid">
+              {t.services.items.map((service, idx) => (
+                <li
+                  key={idx}
+                  className={`service-step-card step-col-${idx + 1}`}
+                  onMouseMove={handleSpotlightMove}
+                >
+                  <div className="service-card-top">
+                    <span className="service-index-box num">{String(idx + 1).padStart(2, '0')}</span>
+                    <button
+                      type="button"
+                      className="service-explore-btn"
+                      onClick={() => handleServiceSelect(service.filterCategory)}
+                    >
+                      <span>{t.services.exploreLabel}</span>
+                      <ArrowUpRight size={15} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <div className="service-card-body">
+                    <h3 className="service-card-title">{service.title}</h3>
+                    <p className="service-card-description">{service.desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* Section 4: Background & Experience (Sticky Bio + Fluid Editorial Rows) */}
+        <section id="timeline" className="timeline-section">
+          <div className="container">
+            <div className="section-header section-header-split">
+              <div className="section-title-stack">
+                <div className="section-eyebrow">
+                  <span className="eyebrow-dot" aria-hidden="true" />
+                  <span>{t.timeline.eyebrow}</span>
+                </div>
+                <h2 className="section-title">{t.timeline.title}</h2>
+              </div>
+              <p className="section-lead">{t.timeline.bio}</p>
+            </div>
+
+            <div className="timeline-columns">
+              <div className="timeline-col timeline-col-aside">
+                <h3 className="timeline-col-title">
+                  <span>{t.timeline.experience}</span>
+                  <span className="timeline-col-tag num">01 — EXP</span>
+                </h3>
+                <div className="timeline-editorial-list">
+                  {t.timeline.expItems.map((item, idx) => (
+                    <article key={idx} className="timeline-editorial-row">
+                      <span className="timeline-date num">{item.period}</span>
+                      <h4 className="timeline-title">{item.title}</h4>
+                      <div className="timeline-subtitle">{item.subtitle}</div>
+                      <p className="timeline-description">{item.desc}</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+
+              <div className="timeline-col timeline-col-main">
+                <h3 className="timeline-col-title">
+                  <span>{t.timeline.education}</span>
+                  <span className="timeline-col-tag num">02 — EDU</span>
+                </h3>
+                <div className="timeline-editorial-list">
+                  {t.timeline.eduItems.map((item, idx) => (
+                    <article key={idx} className="timeline-editorial-row">
+                      <span className="timeline-date num">{item.period}</span>
+                      <h4 className="timeline-title">{item.title}</h4>
+                      <div className="timeline-subtitle">{item.subtitle}</div>
+                      <p className="timeline-description">{item.desc}</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 5: Atmospheric Brutalist Contact Finale */}
+        <section id="contact" className="contact-section">
+          <div className="contact-ambient-glow" aria-hidden="true" />
+          <div className="container">
+            <div className="contact-stage" onMouseMove={handleSpotlightMove}>
+              <div className="hero-status-pill contact-status-pill">
+                <span className="hero-status-dot" aria-hidden="true" />
+                <span>{t.contact.badge}</span>
+              </div>
+
+              <div className="contact-heading-block">
+                <div className="section-eyebrow">
+                  <span className="eyebrow-dot" aria-hidden="true" />
+                  <span>{t.contact.eyebrow}</span>
+                </div>
+                <h2 className="contact-display-title">{t.contact.title}</h2>
+                <p className="contact-lead">{t.contact.lead}</p>
+              </div>
+
+              <div className="contact-cta-row">
+                <a href="mailto:mnafi151@gmail.com" className="contact-email-link">
+                  <span>mnafi151@gmail.com</span>
+                  <span className="contact-email-arrow" aria-hidden="true">
+                    <ArrowUpRight size={28} />
+                  </span>
+                </a>
+
+                <a
+                  href="https://wa.me/6283815906766?text=Halo%20Ahmad%20Nafi%2C%20saya%20tertarik%20berdiskusi%20mengenai%20proyek."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary contact-wa-cta"
+                >
+                  <span>{t.contact.waBtn}</span>
+                  <ArrowUpRight size={17} aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
-      {/* Footer */}
+      {/* Architectural Monumental Footer */}
       <footer className="footer">
         <div className="container">
-          {/* Upper row */}
           <div className="footer-top">
-            <div className="footer-tagline">
-              {t.footer.tagline}
-            </div>
-            
+            <p className="footer-tagline">{t.footer.tagline}</p>
+
             <div className="footer-links-grid">
               <div className="footer-links-col">
                 <div className="footer-col-title">{lang === 'id' ? 'Navigasi' : 'Navigation'}</div>
                 <a href="#work" className="footer-link" onClick={(e) => { e.preventDefault(); scrollToSection('work'); }}>{t.nav.work}</a>
-                <a href="#about" className="footer-link" onClick={(e) => { e.preventDefault(); scrollToSection('about'); }}>{t.nav.about}</a>
+                <a href="#services" className="footer-link" onClick={(e) => { e.preventDefault(); scrollToSection('services'); }}>{t.nav.services}</a>
+                <a href="#timeline" className="footer-link" onClick={(e) => { e.preventDefault(); scrollToSection('timeline'); }}>{t.nav.about}</a>
                 <a href="#contact" className="footer-link" onClick={(e) => { e.preventDefault(); scrollToSection('contact'); }}>{t.nav.contact}</a>
               </div>
               <div className="footer-links-col">
-                <div className="footer-col-title">Medsos</div>
+                <div className="footer-col-title">{lang === 'id' ? 'Media Sosial' : 'Socials'}</div>
                 <a href="https://www.instagram.com/anafffi?igsh=ZGszdG9sNnpvYTNm" target="_blank" rel="noopener noreferrer" className="footer-link">Instagram</a>
                 <a href="https://www.linkedin.com/in/ahmad-nafi-04a6962b7" target="_blank" rel="noopener noreferrer" className="footer-link">LinkedIn</a>
                 <a href="https://www.behance.net/kalunavisual1" target="_blank" rel="noopener noreferrer" className="footer-link">Behance</a>
@@ -1400,24 +1372,23 @@ function App() {
             </div>
           </div>
 
-          {/* Giant Title (Exactly 1 Line) */}
-          <div className="footer-giant-text">
-            Ahmad Nafi
+          <div className="footer-giant-text" aria-hidden="true">
+            AHMAD NAFI
           </div>
 
-          {/* Bottom row */}
           <div className="footer-bottom">
-            <div className="footer-brand">
-              Ahmad Nafi
-            </div>
+            <div className="footer-brand">Ahmad Nafi Studio</div>
+
             <div className="footer-bottom-links">
               <span>© 2026 Ahmad Nafi</span>
-              <a href="#" className="footer-link">{t.footer.privacy}</a>
-              <a href="#" className="footer-link">{t.footer.terms}</a>
-              <span 
-                className="footer-link admin-trigger" 
-                onDoubleClick={() => setIsAdminOpen(true)}
-                style={{ cursor: 'pointer', userSelect: 'none', transition: 'color 0.25s ease' }}
+              <a href="#timeline" className="footer-link" onClick={(e) => { e.preventDefault(); scrollToSection('timeline'); }}>{t.footer.privacy}</a>
+              <a href="#contact" className="footer-link" onClick={(e) => { e.preventDefault(); scrollToSection('contact'); }}>{t.footer.terms}</a>
+              <span
+                className="footer-link admin-trigger"
+                onDoubleClick={() => {
+                  setHasOpenedAdmin(true);
+                  setIsAdminOpen(true);
+                }}
                 title={lang === 'id' ? 'Klik 2x untuk membuka Panel Admin' : 'Double click to open Admin Panel'}
               >
                 {lang === 'id' ? 'Panel Admin' : 'Admin Panel'}
@@ -1427,25 +1398,31 @@ function App() {
         </div>
       </footer>
 
-      {/* Admin Panel Drawer */}
-      <AdminPanel 
-        isOpen={isAdminOpen}
-        onClose={() => setIsAdminOpen(false)}
-        projects={projects}
-        onUpdateProjects={setProjects}
-        addToast={addToast}
-      />
+      {/* Admin Panel Drawer (lazy-loaded on first open) */}
+      {hasOpenedAdmin && (
+        <ErrorBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <AdminPanel
+              isOpen={isAdminOpen}
+              onClose={() => setIsAdminOpen(false)}
+              projects={projects}
+              onUpdateProjects={setProjects}
+              addToast={addToast}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      )}
 
       {/* Toast Notification Renderer */}
       <div className="toast-container">
         <AnimatePresence>
           {toasts.map((toast) => (
-            <motion.div 
-              key={toast.id} 
-              initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            <motion.div
+              key={toast.id}
+              initial={{ opacity: 0, y: 16, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -20, scale: 0.95 }}
-              transition={{ duration: 0.25 }}
+              exit={{ opacity: 0, y: -12, scale: 0.96 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               className="toast"
             >
               <span>{toast.message}</span>
@@ -1454,14 +1431,11 @@ function App() {
         </AnimatePresence>
       </div>
 
-      {/* Viewport Bottom Gradient Blur Overlay */}
-      <div className="bottom-page-blur-overlay"></div>
-
       {/* Floating Action Buttons */}
-      <ChatBotButton />
-      <WhatsAppButton phoneNumber="6283815906766" />
+      <ChatBotButton lang={lang} />
+      <WhatsAppButton phoneNumber="6283815906766" lang={lang} />
 
-      {/* Loading preloader */}
+      {/* Loading Preloader */}
       {isLoading && <Preloader onComplete={() => setIsLoading(false)} />}
     </div>
   );

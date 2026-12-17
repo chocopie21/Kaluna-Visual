@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Bot, X, Send, User, ExternalLink, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import './ChatBotButton.css';
@@ -87,7 +87,7 @@ const KNOWLEDGE_BASE = [
   {
     id: 'kontak',
     keywords: ['kontak', 'hubungi', 'wa', 'whatsapp', 'email', 'nomor', 'no hp', 'telepon', 'pesan'],
-    answer: "✉️ **Kontak Resmi Ahmad Nafi**:\n• 📲 **WhatsApp**: +62 838-1590-6766\n• 📧 **Email**: ahmadnafi.creative@gmail.com\n\nNafi siap merespons pesan kamu!",
+    answer: "✉️ **Kontak Resmi Ahmad Nafi**:\n• 📲 **WhatsApp**: +62 838-1590-6766\n• 📧 **Email**: mnafi151@gmail.com\n\nNafi siap merespons pesan kamu!",
     action: { label: 'Buka WhatsApp Nafi', url: 'https://wa.me/6283815906766' },
     suggestions: ['Estimasi harga', 'Layanan kreatif']
   },
@@ -202,7 +202,7 @@ const KNOWLEDGE_BASE_EN = [
   {
     id: 'kontak',
     keywords: ['contact', 'wa', 'whatsapp', 'email', 'number', 'phone', 'message'],
-    answer: "✉️ **Ahmad Nafi's Official Contact**:\n• 📲 **WhatsApp**: +62 838-1590-6766\n• 📧 **Email**: ahmadnafi.creative@gmail.com\n\nNafi is ready to respond to your queries!",
+    answer: "✉️ **Ahmad Nafi's Official Contact**:\n• 📲 **WhatsApp**: +62 838-1590-6766\n• 📧 **Email**: mnafi151@gmail.com\n\nNafi is ready to respond to your queries!",
     action: { label: 'Open Nafi\'s WhatsApp', url: 'https://wa.me/6283815906766' },
     suggestions: ['Price estimation', 'Creative services']
   },
@@ -233,25 +233,27 @@ const DEFAULT_RESPONSE_EN = {
   suggestions: ['📸 Photography Services', '🎬 Videography Services', '⏱️ Processing Duration']
 };
 
-export default function ChatBotButton() {
+const getGreetingMessage = (langCode) => ({
+  id: 0,
+  sender: 'bot',
+  text: langCode === 'id'
+    ? "Halo! 👋 Saya **Asisten AI Ahmad Nafi**.\nAda yang ingin kamu tanyakan terkait portofolio, layanan visual, atau diskusi proyek?"
+    : "Hello! 👋 I am **Ahmad Nafi's AI Assistant**.\nIs there anything you would like to ask about my portfolio, visual services, or project discussions?",
+  suggestions: langCode === 'id'
+    ? ['📸 Layanan Kreatif', '🎓 Pendidikan & Pengalaman', '💰 Estimasi Harga']
+    : ['📸 Creative Services', '🎓 Education & Experience', '💰 Pricing Estimation']
+});
+
+export default function ChatBotButton({ lang = 'id' }) {
   const [isOpen, setIsOpen] = useState(false);
-  const activeLang = localStorage.getItem('lang') || 'id';
-  
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      sender: 'bot',
-      text: activeLang === 'id' 
-        ? "Halo! 👋 Saya **Asisten AI Ahmad Nafi**.\nAda yang ingin kamu tanyakan terkait portofolio, layanan visual, atau diskusi proyek?" 
-        : "Hello! 👋 I am **Ahmad Nafi's AI Assistant**.\nIs there anything you would like to ask about my portfolio, visual services, or project discussions?",
-      suggestions: activeLang === 'id' 
-        ? ['📸 Layanan Kreatif', '🎓 Pendidikan & Pengalaman', '💰 Estimasi Harga'] 
-        : ['📸 Creative Services', '🎓 Education & Experience', '💰 Pricing Estimation']
-    }
-  ]);
+  const activeLang = lang || 'id';
+  const msgSeqRef = useRef(1);
+  const [conversation, setConversation] = useState([]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
+
+  const messages = [getGreetingMessage(activeLang), ...conversation];
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -261,32 +263,23 @@ export default function ChatBotButton() {
     if (isOpen) {
       scrollToBottom();
     }
-  }, [messages, isOpen, isTyping]);
+  }, [conversation.length, isOpen, isTyping]);
 
-  // Sync initial message on language change if no chat has started
   useEffect(() => {
-    if (messages.length <= 1) {
-      setMessages([
-        {
-          id: 1,
-          sender: 'bot',
-          text: activeLang === 'id' 
-            ? "Halo! 👋 Saya **Asisten AI Ahmad Nafi**.\nAda yang ingin kamu tanyakan terkait portofolio, layanan visual, atau diskusi proyek?" 
-            : "Hello! 👋 I am **Ahmad Nafi's AI Assistant**.\nIs there anything you would like to ask about my portfolio, visual services, or project discussions?",
-          suggestions: activeLang === 'id' 
-            ? ['📸 Layanan Kreatif', '🎓 Pendidikan & Pengalaman', '💰 Estimasi Harga'] 
-            : ['📸 Creative Services', '🎓 Education & Experience', '💰 Pricing Estimation']
-        }
-      ]);
-    }
-  }, [activeLang]);
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
 
   const findBestAnswer = (query) => {
     const kb = activeLang === 'id' ? KNOWLEDGE_BASE : KNOWLEDGE_BASE_EN;
     const defResponse = activeLang === 'id' ? DEFAULT_RESPONSE : DEFAULT_RESPONSE_EN;
 
     const cleanQuery = query.toLowerCase()
-      .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g, " ")
+      .replace(/[.,/#!$%^&*;:{}=\-_`~()?]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
     
@@ -327,43 +320,44 @@ export default function ChatBotButton() {
     const query = (textToSend || inputValue).trim();
     if (!query) return;
 
-    const userMsg = { id: Date.now(), sender: 'user', text: query };
-    setMessages(prev => [...prev, userMsg]);
+    const userMsg = { id: ++msgSeqRef.current, sender: 'user', text: query };
+    setConversation(prev => [...prev, userMsg]);
     if (!textToSend) setInputValue('');
     setIsTyping(true);
 
     setTimeout(() => {
       const match = findBestAnswer(query);
       const botMsg = {
-        id: Date.now() + 1,
+        id: ++msgSeqRef.current,
         sender: 'bot',
         text: match.answer,
         action: match.action,
         suggestions: match.suggestions
       };
-      setMessages(prev => [...prev, botMsg]);
+      setConversation(prev => [...prev, botMsg]);
       setIsTyping(false);
-    }, 500);
+    }, 450);
   };
 
   return (
     <div className="bot-glass-wrapper">
-      {/* 3D GlassIcon Floating Button */}
+      {/* Floating Button */}
       <motion.button
         className="bot-glass-btn"
         onClick={() => setIsOpen(!isOpen)}
-        aria-label="Tanya Chat Bot"
+        aria-label={activeLang === 'id' ? 'Tanya Asisten AI' : 'Ask AI Assistant'}
+        aria-expanded={isOpen}
         initial={{ scale: 0, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 260, damping: 20 }}
       >
         <div className="bot-glass-back"></div>
         <div className="bot-glass-front">
-          {isOpen ? <X size={26} className="bot-glass-icon" /> : <Bot size={26} className="bot-glass-icon" />}
+          {isOpen ? <X size={24} className="bot-glass-icon" /> : <Bot size={24} className="bot-glass-icon" />}
         </div>
         <div className="bot-glass-tooltip">
-          <Sparkles size={12} style={{ color: '#c084fc' }} />
-          <span>Chat Bot</span>
+          <Sparkles size={12} style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+          <span>{activeLang === 'id' ? 'Asisten AI' : 'AI Assistant'}</span>
         </div>
       </motion.button>
 
@@ -372,10 +366,11 @@ export default function ChatBotButton() {
         {isOpen && (
           <motion.div
             className="bot-chat-container"
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            data-lenis-prevent="true"
+            initial={{ opacity: 0, y: 18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            exit={{ opacity: 0, y: 18, scale: 0.96 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
           >
             {/* Header */}
             <div className="bot-chat-header">
@@ -390,20 +385,20 @@ export default function ChatBotButton() {
                   </span>
                 </div>
               </div>
-              <button className="bot-chat-close-btn" onClick={() => setIsOpen(false)} aria-label="Tutup Chat">
+              <button type="button" className="bot-chat-close-btn" onClick={() => setIsOpen(false)} aria-label={activeLang === 'id' ? 'Tutup Chat' : 'Close Chat'}>
                 <X size={18} />
               </button>
             </div>
 
             {/* Messages List */}
-            <div className="bot-chat-messages">
+            <div className="bot-chat-messages" data-lenis-prevent="true">
               {messages.map(msg => (
                 <div key={msg.id} className={`bot-bubble-wrapper ${msg.sender}`}>
                   <div className="bot-bubble-icon">
                     {msg.sender === 'bot' ? <Bot size={14} /> : <User size={14} />}
                   </div>
                   <div className="bot-bubble-content">
-                    <div className="bot-bubble-text" dangerouslySetInnerHTML={{ __html: formatMarkdown(msg.text) }} />
+                    <div className="bot-bubble-text">{renderFormattedText(msg.text)}</div>
                     
                     {msg.action && (
                       <a href={msg.action.url} target="_blank" rel="noopener noreferrer" className="bot-action-btn">
@@ -462,9 +457,21 @@ export default function ChatBotButton() {
   );
 }
 
-function formatMarkdown(text) {
-  if (!text) return '';
-  return text
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\n/g, '<br />');
+function renderFormattedText(text) {
+  if (!text) return null;
+  const lines = String(text).split('\n');
+  return lines.map((line, lineIdx) => {
+    const parts = line.split(/(\*\*.*?\*\*)/g);
+    return (
+      <span key={lineIdx}>
+        {parts.map((part, partIdx) => {
+          if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+            return <strong key={partIdx}>{part.slice(2, -2)}</strong>;
+          }
+          return part;
+        })}
+        {lineIdx < lines.length - 1 && <br />}
+      </span>
+    );
+  });
 }

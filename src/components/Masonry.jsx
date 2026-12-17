@@ -3,15 +3,22 @@ import { gsap } from 'gsap';
 import './Masonry.css';
 
 const useMedia = (queries, values, defaultValue) => {
-  const get = () => values[queries.findIndex(q => matchMedia(q).matches)] ?? defaultValue;
+  const queriesKey = queries.join('|');
+  const valuesKey = values.join('|');
+  const get = useMemo(
+    () => () => values[queries.findIndex(q => matchMedia(q).matches)] ?? defaultValue,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [queriesKey, valuesKey, defaultValue]
+  );
 
   const [value, setValue] = useState(get);
 
   useEffect(() => {
-    const handler = () => setValue(get);
-    queries.forEach(q => matchMedia(q).addEventListener('change', handler));
-    return () => queries.forEach(q => matchMedia(q).removeEventListener('change', handler));
-  }, [queries]);
+    const handler = () => setValue(get());
+    const mqls = queries.map(q => matchMedia(q));
+    mqls.forEach(mql => mql.addEventListener('change', handler));
+    return () => mqls.forEach(mql => mql.removeEventListener('change', handler));
+  }, [get, queries]);
 
   return value;
 };
@@ -55,47 +62,20 @@ const Masonry = ({
   const [itemsWithAspect, setItemsWithAspect] = useState([]);
   const [imagesReady, setImagesReady] = useState(false);
 
-  const getInitialPosition = item => {
-    const containerRect = containerRef.current?.getBoundingClientRect();
-    if (!containerRect) return { x: item.x, y: item.y };
-
-    let direction = animateFrom;
-
-    if (animateFrom === 'random') {
-      const directions = ['top', 'bottom', 'left', 'right'];
-      direction = directions[Math.floor(Math.random() * directions.length)];
-    }
-
-    switch (direction) {
-      case 'top':
-        return { x: item.x, y: -200 };
-      case 'bottom':
-        return { x: item.x, y: window.innerHeight + 200 };
-      case 'left':
-        return { x: -200, y: item.y };
-      case 'right':
-        return { x: window.innerWidth + 200, y: item.y };
-      case 'center':
-        return {
-          x: containerRect.width / 2 - item.w / 2,
-          y: containerRect.height / 2 - item.h / 2
-        };
-      default:
-        return { x: item.x, y: item.y + 100 };
-    }
-  };
-
   useEffect(() => {
-    if (items.length === 0) {
-      setItemsWithAspect([]);
-      setImagesReady(true);
-      return;
-    }
-
-    setImagesReady(false);
     let active = true;
 
     const loadAll = async () => {
+      if (items.length === 0) {
+        if (active) {
+          setItemsWithAspect([]);
+          setImagesReady(true);
+        }
+        return;
+      }
+
+      if (active) setImagesReady(false);
+
       const loadedItems = await Promise.all(
         items.map(item => {
           return new Promise(resolve => {
@@ -147,6 +127,35 @@ const Masonry = ({
   useLayoutEffect(() => {
     if (!imagesReady || grid.length === 0) return;
 
+    const resolveInitialPosition = item => {
+      const containerRect = containerRef.current?.getBoundingClientRect();
+      if (!containerRect) return { x: item.x, y: item.y };
+
+      let direction = animateFrom;
+      if (animateFrom === 'random') {
+        const directions = ['top', 'bottom', 'left', 'right'];
+        direction = directions[Math.floor(Math.random() * directions.length)];
+      }
+
+      switch (direction) {
+        case 'top':
+          return { x: item.x, y: -120 };
+        case 'bottom':
+          return { x: item.x, y: item.y + 80 };
+        case 'left':
+          return { x: -120, y: item.y };
+        case 'right':
+          return { x: window.innerWidth + 120, y: item.y };
+        case 'center':
+          return {
+            x: containerRect.width / 2 - item.w / 2,
+            y: containerRect.height / 2 - item.h / 2
+          };
+        default:
+          return { x: item.x, y: item.y + 60 };
+      }
+    };
+
     grid.forEach((item, index) => {
       const selector = `[data-key="${item.id}"]`;
       const animationProps = {
@@ -157,21 +166,21 @@ const Masonry = ({
       };
 
       if (!hasMounted.current) {
-        const initialPos = getInitialPosition(item);
+        const initialPos = resolveInitialPosition(item);
         const initialState = {
           opacity: 0,
           x: initialPos.x,
           y: initialPos.y,
           width: item.w,
           height: item.h,
-          ...(blurToFocus && { filter: 'blur(10px)' })
+          ...(blurToFocus && { filter: 'blur(8px)' })
         };
 
         gsap.fromTo(selector, initialState, {
           opacity: 1,
           ...animationProps,
           ...(blurToFocus && { filter: 'blur(0px)' }),
-          duration: 0.8,
+          duration: 0.7,
           ease: 'power3.out',
           delay: index * stagger
         });
@@ -186,16 +195,17 @@ const Masonry = ({
     });
 
     hasMounted.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [grid, imagesReady, stagger, animateFrom, blurToFocus, duration, ease]);
 
-  const handleMouseEnter = (e, item) => {
+  const handleMouseEnter = (e) => {
     const element = e.currentTarget;
-    const selector = `[data-key="${item.id}"]`;
+    const imgBox = element.querySelector('.item-img');
 
-    if (scaleOnHover) {
-      gsap.to(selector, {
+    if (scaleOnHover && imgBox) {
+      gsap.to(imgBox, {
         scale: hoverScale,
-        duration: 0.3,
+        duration: 0.35,
         ease: 'power2.out'
       });
     }
@@ -211,14 +221,14 @@ const Masonry = ({
     }
   };
 
-  const handleMouseLeave = (e, item) => {
+  const handleMouseLeave = (e) => {
     const element = e.currentTarget;
-    const selector = `[data-key="${item.id}"]`;
+    const imgBox = element.querySelector('.item-img');
 
-    if (scaleOnHover) {
-      gsap.to(selector, {
+    if (scaleOnHover && imgBox) {
+      gsap.to(imgBox, {
         scale: 1,
-        duration: 0.3,
+        duration: 0.35,
         ease: 'power2.out'
       });
     }
@@ -260,8 +270,8 @@ const Masonry = ({
             data-key={item.id}
             className="item-wrapper"
             onClick={() => onItemClick && onItemClick(item.project)}
-            onMouseEnter={e => handleMouseEnter(e, item)}
-            onMouseLeave={e => handleMouseLeave(e, item)}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
           >
             <div 
               className="item-img" 
@@ -277,12 +287,14 @@ const Masonry = ({
                     ? 'Videografi' 
                     : item.project.category === 'design' 
                     ? 'Desain Grafis' 
+                    : item.project.category === 'web'
+                    ? 'Website'
                     : item.project.category === 'random' 
                     ? 'Random Pict' 
                     : item.project.category}
                 </span>
                 <h4 className="masonry-item-title">
-                  {item.project.title}
+                  {item.project.title || 'Visual Archive'}
                 </h4>
               </div>
               {colorShiftOnHover && (

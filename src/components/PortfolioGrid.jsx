@@ -1,8 +1,23 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowUpRight, Play, X, Calendar, User, Briefcase, Cpu, Link, Grid, List, Globe, Monitor, Smartphone, RotateCw, ExternalLink, Image as ImageIcon } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import {
+  ArrowUpRight,
+  Play,
+  X,
+  Calendar,
+  User,
+  Cpu,
+  Link,
+  Grid,
+  List,
+  Globe,
+  Monitor,
+  Smartphone,
+  RotateCw,
+  ExternalLink,
+  Image as ImageIcon
+} from 'lucide-react';
 import TiltedCard from './TiltedCard';
 import Masonry from './Masonry';
-import Lenis from 'lenis';
 import { motion, AnimatePresence } from 'motion/react';
 
 const getSafeLiveUrl = (url) => {
@@ -29,7 +44,7 @@ const isYouTubeUrl = (url) => {
 const getYouTubeEmbedUrl = (url) => {
   if (!url) return '';
   let videoId = '';
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
   const match = url.match(regExp);
   if (match && match[2].length === 11) {
     videoId = match[2];
@@ -40,7 +55,7 @@ const getYouTubeEmbedUrl = (url) => {
 const getYouTubeThumbnail = (url) => {
   if (!url) return '';
   let videoId = '';
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
   const match = url.match(regExp);
   if (match && match[2].length === 11) {
     videoId = match[2];
@@ -48,7 +63,63 @@ const getYouTubeThumbnail = (url) => {
   return videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : '';
 };
 
-const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewMode, setViewMode, addToast, onTrackProjectClick, lang = 'id' }) => {
+const formatSlugTitle = (slug) =>
+  slug
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase())
+    .trim();
+
+const getProjectDisplayTitle = (project, lang = 'id') => {
+  if (project?.title && project.title.trim()) {
+    return project.title.trim();
+  }
+
+  const safeLive = getSafeLiveUrl(project?.liveUrl);
+  if (safeLive) {
+    try {
+      const parsed = new URL(safeLive);
+      const segments = parsed.pathname.split('/').filter(Boolean);
+      if (segments.length > 0) {
+        return formatSlugTitle(segments[segments.length - 1]);
+      }
+      return parsed.hostname.replace(/^www\./i, '');
+    } catch {
+      return lang === 'id' ? 'Proyek Website Live' : 'Live Website Project';
+    }
+  }
+
+  const fallbacksId = {
+    web: 'Proyek Website Interaktif',
+    uiux: 'Studi Kasus UI/UX',
+    videography: 'Produksi Visual & Film',
+    photography: 'Dokumentasi Fotografi',
+    design: 'Eksplorasi Desain Grafis',
+    random: 'Arsip Visual'
+  };
+  const fallbacksEn = {
+    web: 'Interactive Web Project',
+    uiux: 'UI/UX Case Study',
+    videography: 'Visual & Film Production',
+    photography: 'Photography Archive',
+    design: 'Graphic Design Study',
+    random: 'Visual Archive'
+  };
+
+  const dict = lang === 'id' ? fallbacksId : fallbacksEn;
+  return dict[project?.category] || (lang === 'id' ? 'Karya Pilihan' : 'Selected Work');
+};
+
+const PortfolioGrid = ({
+  projects = [],
+  activeCategory,
+  setActiveCategory,
+  viewMode,
+  setViewMode,
+  addToast,
+  onTrackProjectClick,
+  onModalStateChange,
+  lang = 'id'
+}) => {
   const [selectedProject, setSelectedProject] = useState(null);
   const [hoveredProject, setHoveredProject] = useState(null);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
@@ -63,14 +134,17 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
     setPreviewDevice('desktop');
     setIframeLoaded(false);
     setIframeKey(0);
+    setHoveredProject(null);
     setSelectedProject(project);
   };
 
   const handleListItemMouseMove = (e) => {
+    if (typeof window !== 'undefined' && !window.matchMedia('(pointer: fine)').matches) return;
     setMousePosition({ x: e.clientX, y: e.clientY });
   };
 
   const handleListItemMouseEnter = (project) => {
+    if (typeof window !== 'undefined' && !window.matchMedia('(pointer: fine)').matches) return;
     setHoveredProject(project);
   };
 
@@ -78,46 +152,28 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
     setHoveredProject(null);
   };
 
+  const handleCardSpotlight = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--spot-x', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
+  };
+
+  useEffect(() => {
+    onModalStateChange?.(Boolean(selectedProject));
+    return () => {
+      onModalStateChange?.(false);
+    };
+  }, [selectedProject, onModalStateChange]);
+
   useEffect(() => {
     if (selectedProject && onTrackProjectClick) {
       onTrackProjectClick(selectedProject.id);
     }
   }, [selectedProject, onTrackProjectClick]);
 
-  // Helper to check if a color is dark
-  const isColorDark = (hexColor) => {
-    if (!hexColor) return false;
-    const cleanHex = hexColor.replace('#', '');
-    if (cleanHex.length !== 6) return false;
-    const r = parseInt(cleanHex.substring(0, 2), 16);
-    const g = parseInt(cleanHex.substring(2, 4), 16);
-    const b = parseInt(cleanHex.substring(4, 6), 16);
-    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-    return brightness < 128;
-  };
-
-  const getModalStyle = () => {
-    if (!selectedProject || !selectedProject.color) return {};
-    
-    // Hex to RGBA conversion for the custom context tint overlay
-    let hex = selectedProject.color.replace('#', '');
-    if (hex.length === 3) {
-      hex = hex.split('').map(char => char + char).join('');
-    }
-    const r = parseInt(hex.substring(0, 2), 16);
-    const g = parseInt(hex.substring(2, 4), 16);
-    const b = parseInt(hex.substring(4, 6), 16);
-    
-    return {
-      backgroundColor: `rgba(${r}, ${g}, ${b}, 0.08)`,
-      backdropFilter: 'blur(30px) saturate(190%)',
-      WebkitBackdropFilter: 'blur(30px) saturate(190%)'
-    };
-  };
-
   const handleCopyLink = () => {
     if (!selectedProject) return;
-    const url = `${window.location.origin}/?project=${selectedProject.id}`;
+    const url = `${window.location.origin}${window.location.pathname}?project=${selectedProject.id}`;
     navigator.clipboard.writeText(url)
       .then(() => {
         if (addToast) addToast(lang === 'id' ? 'Link karya berhasil disalin!' : 'Project link copied to clipboard!');
@@ -126,45 +182,6 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
         if (addToast) addToast(lang === 'id' ? 'Gagal menyalin link!' : 'Failed to copy link!', 'error');
       });
   };
-
-  // Dedicated Lenis instance for Modal Scrolling
-  useEffect(() => {
-    if (!selectedProject) return;
-
-    let lenisModal;
-    // Delay creation to make sure elements are fully mounted
-    const timer = setTimeout(() => {
-      const overlayEl = document.querySelector('.modal-overlay');
-      if (overlayEl) {
-        lenisModal = new Lenis({
-          wrapper: overlayEl, // Scroll overlay wrapper
-          content: overlayEl.querySelector('.modal-container'), // Target the container inside
-          duration: 1.2,
-          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-          orientation: 'vertical',
-          gestureOrientation: 'vertical',
-          smoothWheel: true,
-          wheelMultiplier: 1.1,
-          touchMultiplier: 1.8,
-        });
-
-        const raf = (time) => {
-          if (lenisModal) {
-            lenisModal.raf(time);
-            requestAnimationFrame(raf);
-          }
-        };
-        requestAnimationFrame(raf);
-      }
-    }, 50);
-
-    return () => {
-      clearTimeout(timer);
-      if (lenisModal) {
-        lenisModal.destroy();
-      }
-    };
-  }, [selectedProject]);
 
   const handleCloseModal = () => {
     setSelectedProject(null);
@@ -178,10 +195,9 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
     if (projectId) {
       const match = projects.find(p => p.id === projectId);
       if (match) {
-        // Delay modal load slightly to wait for layout animations to finish
         const timer = setTimeout(() => {
           handleOpenProject(match);
-        }, 300);
+        }, 250);
         return () => clearTimeout(timer);
       }
     }
@@ -197,22 +213,7 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
     }
   }, [selectedProject]);
 
-  // Prevent background page body scroll while modal is active
-  useEffect(() => {
-    if (selectedProject) {
-      document.body.classList.add('lenis-stopped');
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.classList.remove('lenis-stopped');
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.classList.remove('lenis-stopped');
-      document.body.style.overflow = '';
-    };
-  }, [selectedProject]);
-
-  // Prevent esc key handling crashes
+  // Escape key closes modal cleanly
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -223,29 +224,23 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Sync scroll positioning to prevent visual viewport jumping when modal opens
+  // Reset modal scroll position to top when opened
   useEffect(() => {
     if (!selectedProject) return;
-    const timer = setTimeout(() => {
-      const overlayEl = document.querySelector('.modal-overlay');
-      if (overlayEl) {
-        overlayEl.scrollTop = 0;
-      }
-    }, 50);
-
-    return () => {
-      clearTimeout(timer);
-    };
+    const overlayEl = document.querySelector('.modal-overlay');
+    if (overlayEl) {
+      overlayEl.scrollTop = 0;
+    }
   }, [selectedProject]);
 
   const categories = [
     { id: 'all', label: lang === 'id' ? 'Semua' : 'All' },
+    { id: 'web', label: 'Website' },
+    { id: 'uiux', label: 'UI/UX Design' },
     { id: 'photography', label: lang === 'id' ? 'Fotografi' : 'Photography' },
     { id: 'videography', label: lang === 'id' ? 'Videografi' : 'Videography' },
     { id: 'design', label: lang === 'id' ? 'Desain Grafis' : 'Graphic Design' },
-    { id: 'uiux', label: lang === 'id' ? 'UI/UX Design' : 'UI/UX Design' },
-    { id: 'web', label: 'Website' },
-    { id: 'random', label: lang === 'id' ? 'Random Pict' : 'Random Pict' }
+    { id: 'random', label: 'Random Pict' }
   ];
 
   const filteredProjects = activeCategory === 'all'
@@ -258,6 +253,8 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
   };
 
   const safeLiveUrl = selectedProject ? getSafeLiveUrl(selectedProject.liveUrl) : null;
+  const selectedDisplayTitle = selectedProject ? getProjectDisplayTitle(selectedProject, lang) : '';
+
   const getLiveHost = (url) => {
     try {
       return new URL(url).hostname;
@@ -266,29 +263,44 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
     }
   };
 
+  const getCardSpanClass = (idx, totalCount) => {
+    if (activeCategory !== 'all' || totalCount < 4) {
+      return totalCount <= 2 ? 'card-span-half' : 'card-span-third';
+    }
+    const patternIdx = idx % 7;
+    if (patternIdx === 0) return 'card-span-wide';
+    if (patternIdx === 1) return 'card-span-narrow';
+    if (patternIdx === 2) return 'card-span-narrow';
+    if (patternIdx === 3) return 'card-span-wide';
+    return 'card-span-third';
+  };
+
+  const clampedPreviewX = typeof window !== 'undefined'
+    ? Math.max(16, Math.min(mousePosition.x + 28, window.innerWidth - 336))
+    : mousePosition.x + 28;
+  const clampedPreviewY = typeof window !== 'undefined'
+    ? Math.max(88, Math.min(mousePosition.y - 110, window.innerHeight - 256))
+    : mousePosition.y - 110;
+
   return (
     <div className="portfolio-content">
-      {/* Centered Portfolio Controls Bar */}
+      {/* Fluid Editorial Filter & View Controls */}
       <div className="portfolio-controls">
-        {/* Left Spacer to balance centering of filter tabs */}
-        <div className="controls-spacer" style={{ width: '88px' }} />
-        
-        {/* Categories Filter Tabs Centered Wrapper */}
-        <div className="filter-tabs-wrapper" style={{ display: 'flex', justifyContent: 'center', flex: 1 }}>
-          <div className="filter-tabs" role="group" aria-label="Filter kategori portofolio">
+        <div className="filter-tabs-wrapper">
+          <div className="filter-tabs" role="group" aria-label={lang === 'id' ? 'Filter kategori portofolio' : 'Filter portfolio categories'}>
             {categories.map((cat) => (
               <button
                 key={cat.id}
+                type="button"
                 className={`filter-tab ${activeCategory === cat.id ? 'active' : ''}`}
                 onClick={() => setActiveCategory(cat.id)}
                 aria-pressed={activeCategory === cat.id}
-                style={{ position: 'relative' }}
               >
                 {activeCategory === cat.id && (
                   <motion.div
                     layoutId="activeCategoryPill"
                     className="filter-tab-active-pill"
-                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                   />
                 )}
                 <span className="filter-tab-text">{cat.label}</span>
@@ -297,323 +309,266 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
           </div>
         </div>
 
-        {/* View Switcher Toggle on the Right */}
-        <div className="switcher-wrapper" style={{ width: '88px', display: 'flex', justifyContent: 'flex-end' }}>
-          {activeCategory !== 'random' && (
-            <div className="view-switcher-toggle" style={{
-              display: 'flex',
-              background: 'var(--bg-navbar, rgba(255, 255, 255, 0.45))',
-              backdropFilter: 'blur(20px)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '24px',
-              padding: '0.25rem',
-              gap: '0.15rem',
-              position: 'relative'
-            }}>
+        {activeCategory !== 'random' && (
+          <div className="switcher-wrapper">
+            <div className="view-switcher-toggle" role="group" aria-label={lang === 'id' ? 'Mode tampilan daftar' : 'Portfolio view mode'}>
               <button
+                type="button"
                 onClick={() => setViewMode('grid')}
                 className={`switcher-btn ${viewMode === 'grid' ? 'active' : ''}`}
-                style={{
-                  position: 'relative',
-                  background: 'transparent',
-                  color: viewMode === 'grid' ? 'white' : 'var(--text-secondary)',
-                  border: 'none',
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '50%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  transition: 'color 0.25s ease',
-                  zIndex: 2
-                }}
+                aria-pressed={viewMode === 'grid'}
                 aria-label="Grid View"
               >
                 {viewMode === 'grid' && (
-                  <motion.div
+                  <motion.span
                     layoutId="activeViewPill"
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      borderRadius: '50%',
-                      background: 'var(--accent-color, #e54d3b)',
-                      zIndex: -1
-                    }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    className="switcher-active-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                   />
                 )}
-                <Grid size={16} />
+                <span className="switcher-icon"><Grid size={15} aria-hidden="true" /></span>
               </button>
               <button
+                type="button"
                 onClick={() => setViewMode('list')}
                 className={`switcher-btn ${viewMode === 'list' ? 'active' : ''}`}
-                style={{
-                  position: 'relative',
-                  background: 'transparent',
-                  color: viewMode === 'list' ? 'white' : 'var(--text-secondary)',
-                  border: 'none',
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '50%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  transition: 'color 0.25s ease',
-                  zIndex: 2
-                }}
+                aria-pressed={viewMode === 'list'}
                 aria-label="List View"
               >
                 {viewMode === 'list' && (
-                  <motion.div
+                  <motion.span
                     layoutId="activeViewPill"
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      borderRadius: '50%',
-                      background: 'var(--accent-color, #e54d3b)',
-                      zIndex: -1
-                    }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    className="switcher-active-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                   />
                 )}
-                <List size={16} />
+                <span className="switcher-icon"><List size={15} aria-hidden="true" /></span>
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
-      {/* Grid Layout or Masonry Layout for Random Pict */}
-      <motion.div
-        key={activeCategory}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.35, ease: 'easeOut' }}
-        style={{ width: '100%' }}
-      >
-        {filteredProjects.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '4rem 0', color: 'var(--text-secondary)' }}>
-            {lang === 'id' ? 'Belum ada karya di kategori ini.' : 'No works found in this category yet.'}
-          </div>
-        ) : activeCategory === 'random' ? (
-          <Masonry
-            items={filteredProjects.map(project => ({
-              id: project.id,
-              img: isYouTubeUrl(project.mediaUrl) ? getYouTubeThumbnail(project.mediaUrl) : project.mediaUrl,
-              project: project
-            }))}
-            onItemClick={handleOpenProject}
-            stagger={0.04}
-            scaleOnHover={true}
-            hoverScale={0.96}
-            blurToFocus={true}
-            colorShiftOnHover={false}
-          />
-        ) : viewMode === 'list' ? (
-          <div className="portfolio-list">
-            {filteredProjects.map((project, index) => (
-              <div
-                key={project.id}
-                className="portfolio-list-item"
-                onMouseEnter={() => handleListItemMouseEnter(project)}
-                onMouseLeave={handleListItemMouseLeave}
-                onMouseMove={handleListItemMouseMove}
-                onClick={() => handleOpenProject(project)}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '2.5rem' }}>
-                  <span className="list-item-number" style={{
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: '1rem',
-                    color: 'var(--text-tertiary)',
-                    fontWeight: '600'
-                  }}>
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <span className="list-item-category" style={{
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: '0.8rem',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.15em',
-                    color: 'var(--accent-color)',
-                    fontWeight: '700'
-                  }}>
-                    {getCategoryLabel(project.category)}
-                  </span>
-                  <h3 className="list-item-title" style={{
-                    fontFamily: 'var(--font-serif)',
-                    fontSize: 'clamp(1.2rem, 3vw, 2.2rem)',
-                    fontWeight: '400',
-                    margin: 0,
-                    color: 'var(--text-primary)',
-                    transition: 'all 0.3s ease',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.75rem',
-                    flexWrap: 'wrap'
-                  }}>
-                    <span>{project.title}</span>
-                    {getSafeLiveUrl(project.liveUrl) && (
-                      <span className="list-live-badge">
-                        <Globe size={12} />
-                        <span>Live Web</span>
+      {/* Portfolio Display Stage */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={`${activeCategory}-${viewMode}`}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+          className="portfolio-stage-wrap"
+        >
+          {filteredProjects.length === 0 ? (
+            <div className="portfolio-empty-state">
+              {lang === 'id' ? 'Belum ada karya di kategori ini.' : 'No works found in this category yet.'}
+            </div>
+          ) : activeCategory === 'random' ? (
+            <Masonry
+              items={filteredProjects.map(project => ({
+                id: project.id,
+                img: isYouTubeUrl(project.mediaUrl) ? getYouTubeThumbnail(project.mediaUrl) : project.mediaUrl,
+                project: {
+                  ...project,
+                  title: getProjectDisplayTitle(project, lang)
+                }
+              }))}
+              onItemClick={handleOpenProject}
+              stagger={0.035}
+              scaleOnHover={true}
+              hoverScale={1.04}
+              blurToFocus={true}
+              colorShiftOnHover={false}
+            />
+          ) : viewMode === 'list' ? (
+            <div className="portfolio-list">
+              {filteredProjects.map((project, index) => {
+                const displayTitle = getProjectDisplayTitle(project, lang);
+                const hasLive = Boolean(getSafeLiveUrl(project.liveUrl));
+                return (
+                  <div
+                    key={project.id}
+                    className="portfolio-list-item"
+                    role="button"
+                    tabIndex={0}
+                    onMouseEnter={() => handleListItemMouseEnter(project)}
+                    onMouseLeave={handleListItemMouseLeave}
+                    onMouseMove={handleListItemMouseMove}
+                    onClick={() => handleOpenProject(project)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleOpenProject(project);
+                      }
+                    }}
+                  >
+                    <div className="list-item-left">
+                      <span className="list-item-number num">
+                        {String(index + 1).padStart(2, '0')}
                       </span>
-                    )}
-                  </h3>
-                </div>
-                <div className="list-item-arrow" style={{
-                  color: 'var(--text-secondary)',
-                  opacity: 0.5,
-                  transform: 'scale(1)',
-                  transition: 'all 0.3s ease'
-                }}>
-                  <ArrowUpRight size={28} />
-                </div>
-              </div>
-            ))}
+                      <span className="list-item-category">
+                        {getCategoryLabel(project.category)}
+                      </span>
+                      <h3 className="list-item-title">
+                        <span>{displayTitle}</span>
+                        {hasLive && (
+                          <span className="list-live-badge">
+                            <Globe size={12} aria-hidden="true" />
+                            <span>Live Web</span>
+                          </span>
+                        )}
+                      </h3>
+                    </div>
+                    <div className="list-item-arrow" aria-hidden="true">
+                      <ArrowUpRight size={24} />
+                    </div>
+                  </div>
+                );
+              })}
 
-            {/* Floating Hover Preview Card */}
-            <AnimatePresence>
-              {hoveredProject && (
-                <motion.div
-                  className="floating-list-preview"
-                  initial={{ opacity: 0, scale: 0.7, rotate: -5 }}
-                  animate={{ 
-                    opacity: 1, 
-                    scale: 1, 
-                    rotate: 0,
-                    x: mousePosition.x + 30,
-                    y: mousePosition.y - 120
-                  }}
-                  exit={{ opacity: 0, scale: 0.7, rotate: 5 }}
-                  transition={{ 
-                    type: 'spring', 
-                    stiffness: 400, 
-                    damping: 28,
-                    x: { type: 'spring', stiffness: 200, damping: 20 },
-                    y: { type: 'spring', stiffness: 200, damping: 20 }
-                  }}
-                  style={{
-                    position: 'fixed',
-                    top: 0,
-                    left: 0,
-                    pointerEvents: 'none',
-                    zIndex: 9999,
-                    width: '320px',
-                    aspectRatio: '4/3',
-                    borderRadius: '16px',
-                    overflow: 'hidden',
-                    boxShadow: '0 20px 50px rgba(0,0,0,0.4)',
-                    border: '1px solid rgba(255,255,255,0.15)',
-                    background: '#121110'
-                  }}
-                >
-                  {(() => {
-                    const isVid = hoveredProject.mediaType === 'video' && !isYouTubeUrl(hoveredProject.mediaUrl);
-                    const posterImage = hoveredProject.poster || (hoveredProject.gallery && hoveredProject.gallery.find(g => g.url && !g.url.match(/\.(mp4|webm|ogg|mov)$/i))?.url) || '';
-                    
-                    if (isVid && !posterImage) {
+              {/* Clamped Floating Hover Preview Card */}
+              <AnimatePresence>
+                {hoveredProject && (
+                  <motion.div
+                    className="floating-list-preview"
+                    initial={{ opacity: 0, scale: 0.86 }}
+                    animate={{
+                      opacity: 1,
+                      scale: 1,
+                      x: clampedPreviewX,
+                      y: clampedPreviewY
+                    }}
+                    exit={{ opacity: 0, scale: 0.86 }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 360,
+                      damping: 28,
+                      x: { type: 'spring', stiffness: 260, damping: 24 },
+                      y: { type: 'spring', stiffness: 260, damping: 24 }
+                    }}
+                  >
+                    {(() => {
+                      const isVid = hoveredProject.mediaType === 'video' && !isYouTubeUrl(hoveredProject.mediaUrl);
+                      const posterImage = hoveredProject.poster || (hoveredProject.gallery && hoveredProject.gallery.find(g => g.url && !g.url.match(/\.(mp4|webm|ogg|mov)$/i))?.url) || '';
+
+                      if (isVid && !posterImage) {
+                        return (
+                          <video
+                            src={`${hoveredProject.mediaUrl}#t=0.1`}
+                            preload="metadata"
+                            muted
+                            playsInline
+                            className="floating-preview-media"
+                          />
+                        );
+                      }
+
+                      const imgSrc = posterImage || (isYouTubeUrl(hoveredProject.mediaUrl) ? getYouTubeThumbnail(hoveredProject.mediaUrl) : hoveredProject.mediaUrl);
                       return (
-                        <video
-                          src={`${hoveredProject.mediaUrl}#t=0.001`}
-                          preload="metadata"
-                          muted
-                          playsInline
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        <img
+                          src={imgSrc}
+                          alt={getProjectDisplayTitle(hoveredProject, lang)}
+                          className="floating-preview-media"
                         />
                       );
-                    }
-                    
-                    const imgSrc = posterImage || (isYouTubeUrl(hoveredProject.mediaUrl) ? getYouTubeThumbnail(hoveredProject.mediaUrl) : hoveredProject.mediaUrl);
-                    return (
-                      <img 
-                        src={imgSrc}
-                        alt={hoveredProject.title}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    );
-                  })()}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        ) : (
-          <div className="portfolio-grid">
-            {filteredProjects.map((project, index) => (
-              <div
-                key={project.id}
-                className="portfolio-card reveal"
-                style={{ cursor: 'pointer' }}
-                onClick={() => handleOpenProject(project)}
-              >
-                <div className="portfolio-card-media-wrapper" style={{ width: '100%', aspectRatio: '4/3', position: 'relative' }}>
-                  {getSafeLiveUrl(project.liveUrl) && (
-                    <div className="live-web-badge" style={{ zIndex: 10 }}>
-                      <Globe size={13} />
-                      <span>Live Web</span>
-                    </div>
-                  )}
-                  {(project.mediaType === 'video' || isYouTubeUrl(project.mediaUrl)) && (
-                    <div className="video-badge" style={{ zIndex: 10 }}>
-                      <Play size={16} fill="currentColor" />
-                    </div>
-                  )}
-                  {(() => {
-                    const posterImage = project.poster || (project.gallery && project.gallery.find(g => g.url && !g.url.match(/\.(mp4|webm|ogg|mov)$/i))?.url) || '';
-                    return (
+                    })()}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          ) : (
+            <div className="portfolio-grid">
+              {filteredProjects.map((project, idx) => {
+                const displayTitle = getProjectDisplayTitle(project, lang);
+                const hasLive = Boolean(getSafeLiveUrl(project.liveUrl));
+                const isVid = project.mediaType === 'video' || isYouTubeUrl(project.mediaUrl);
+                const posterImage = project.poster || (project.gallery && project.gallery.find(g => g.url && !g.url.match(/\.(mp4|webm|ogg|mov)$/i))?.url) || '';
+                const spanClass = getCardSpanClass(idx, filteredProjects.length);
+
+                return (
+                  <article
+                    key={project.id}
+                    className={`portfolio-card ${spanClass}`}
+                    role="button"
+                    tabIndex={0}
+                    onMouseMove={handleCardSpotlight}
+                    onClick={() => handleOpenProject(project)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleOpenProject(project);
+                      }
+                    }}
+                  >
+                    <div className="portfolio-card-media-wrapper">
+                      {hasLive && (
+                        <div className="live-web-badge">
+                          <span className="live-web-pulse" aria-hidden="true" />
+                          <Globe size={12} aria-hidden="true" />
+                          <span>Live Preview</span>
+                        </div>
+                      )}
+                      {isVid && (
+                        <div className="video-badge" aria-hidden="true">
+                          <Play size={14} fill="currentColor" />
+                        </div>
+                      )}
                       <TiltedCard
                         imageSrc={isYouTubeUrl(project.mediaUrl) ? getYouTubeThumbnail(project.mediaUrl) : project.mediaUrl}
                         posterSrc={posterImage}
-                        altText={project.title}
-                        captionText={project.title}
+                        altText={displayTitle}
+                        captionText={displayTitle}
                         containerHeight="100%"
                         containerWidth="100%"
                         imageHeight="100%"
                         imageWidth="100%"
-                        rotateAmplitude={8}
-                        scaleOnHover={1.03}
+                        rotateAmplitude={5}
+                        scaleOnHover={1.04}
                         showMobileWarning={false}
                         showTooltip={false}
-                        displayOverlayContent={true}
-                        overlayContent={
-                          <div className="tilted-card-custom-overlay">
-                            <span className="tilted-card-custom-category">
-                              {getCategoryLabel(project.category)}
-                            </span>
-                            <h4 className="tilted-card-custom-title">
-                              {project.title}
-                            </h4>
-                          </div>
-                        }
+                        displayOverlayContent={false}
                         isVideo={project.mediaType === 'video' && !isYouTubeUrl(project.mediaUrl)}
                       />
-                    );
-                  })()}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </motion.div>
+                    </div>
 
-      {/* Premium Detail Modal Overlay */}
-      <div 
-        className={`modal-overlay ${selectedProject ? 'open' : ''}`}
-        style={getModalStyle()}
-        data-lenis-prevent="true"
-        role="dialog"
-        aria-modal="true"
-        aria-label={selectedProject ? `Detail karya: ${selectedProject.title}` : undefined}
-      >
+                    <div className="portfolio-card-meta">
+                      <div className="portfolio-card-meta-left">
+                        <div className="portfolio-card-eyebrow">
+                          <span className="portfolio-card-index num">{String(idx + 1).padStart(2, '0')}</span>
+                          <span className="portfolio-card-sep" aria-hidden="true">/</span>
+                          <span className="portfolio-card-cat">{getCategoryLabel(project.category)}</span>
+                        </div>
+                        <h3 className="portfolio-card-title">{displayTitle}</h3>
+                      </div>
+                      <span className="portfolio-card-arrow" aria-hidden="true">
+                        <ArrowUpRight size={18} />
+                      </span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+
+      {/* Case Study & Interactive Live Website Preview Modal */}
+      <AnimatePresence>
         {selectedProject && (
-          <>
+          <motion.div
+            className="modal-overlay open"
+            data-lenis-prevent="true"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Detail karya: ${selectedDisplayTitle}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) handleCloseModal();
+            }}
+          >
             <div className="modal-controls">
               {safeLiveUrl && (
                 <a
@@ -634,32 +589,39 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
                 <X size={18} />
               </button>
             </div>
-            <div className="modal-container">
+
+            <motion.div
+              className="modal-container"
+              initial={{ y: 28, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 18, opacity: 0 }}
+              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+            >
               <div className="modal-header">
                 <div className="modal-category">{getCategoryLabel(selectedProject.category)}</div>
-                <h1 className="modal-title">{selectedProject.title}</h1>
-                
+                <h1 className="modal-title">{selectedDisplayTitle}</h1>
+
                 <div className="modal-metadata">
                   <div className="meta-item">
                     <div className="meta-item-title">
-                      <User size={12} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
+                      <User size={12} aria-hidden="true" />
                       <span>{lang === 'id' ? 'Klien' : 'Client'}</span>
                     </div>
-                    <div className="meta-item-value">{selectedProject.client || (lang === 'id' ? 'Proyek Pribadi' : 'Personal Project')}</div>
+                    <div className="meta-item-value">{selectedProject.client || (lang === 'id' ? 'Proyek Independen' : 'Independent Project')}</div>
                   </div>
-                  
+
                   <div className="meta-item">
                     <div className="meta-item-title">
-                      <Calendar size={12} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
-                      <span>{lang === 'id' ? 'Tanggal' : 'Date'}</span>
+                      <Calendar size={12} aria-hidden="true" />
+                      <span>{lang === 'id' ? 'Tahun / Waktu' : 'Date'}</span>
                     </div>
-                    <div className="meta-item-value">{selectedProject.date || (lang === 'id' ? 'Terbaru' : 'Recent')}</div>
+                    <div className="meta-item-value">{selectedProject.date || '2025 — 2026'}</div>
                   </div>
-                  
+
                   <div className="meta-item">
                     <div className="meta-item-title">
-                      <Cpu size={12} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
-                      <span>Software / Tools</span>
+                      <Cpu size={12} aria-hidden="true" />
+                      <span>Software / Stack</span>
                     </div>
                     <div className="meta-tools">
                       {selectedProject.tools && selectedProject.tools.length > 0 ? (
@@ -667,7 +629,7 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
                           <span key={idx} className="tool-tag">{tool}</span>
                         ))
                       ) : (
-                        <span className="meta-item-value">-</span>
+                        <span className="meta-item-value">—</span>
                       )}
                     </div>
                   </div>
@@ -686,8 +648,8 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
                         className={`web-preview-tab ${previewMode === 'live' ? 'active' : ''}`}
                         onClick={() => setPreviewMode('live')}
                       >
-                        <Globe size={14} />
-                        <span>{lang === 'id' ? 'Live Preview' : 'Live Preview'}</span>
+                        <Globe size={14} aria-hidden="true" />
+                        <span>Live Preview</span>
                       </button>
                       <button
                         type="button"
@@ -696,8 +658,8 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
                         className={`web-preview-tab ${previewMode === 'media' ? 'active' : ''}`}
                         onClick={() => setPreviewMode('media')}
                       >
-                        <ImageIcon size={14} />
-                        <span>{lang === 'id' ? 'Cover Media' : 'Cover Media'}</span>
+                        <ImageIcon size={14} aria-hidden="true" />
+                        <span>Cover Media</span>
                       </button>
                     </div>
 
@@ -712,7 +674,7 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
                               aria-pressed={previewDevice === 'desktop'}
                               title="Desktop View"
                             >
-                              <Monitor size={14} />
+                              <Monitor size={14} aria-hidden="true" />
                               <span>Desktop</span>
                             </button>
                             <button
@@ -722,7 +684,7 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
                               aria-pressed={previewDevice === 'mobile'}
                               title="Mobile View (390px)"
                             >
-                              <Smartphone size={14} />
+                              <Smartphone size={14} aria-hidden="true" />
                               <span>Mobile</span>
                             </button>
                           </div>
@@ -736,7 +698,7 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
                             title={lang === 'id' ? 'Muat ulang preview' : 'Reload preview'}
                             aria-label={lang === 'id' ? 'Muat ulang preview' : 'Reload preview'}
                           >
-                            <RotateCw size={14} />
+                            <RotateCw size={14} aria-hidden="true" />
                           </button>
                         </>
                       )}
@@ -748,7 +710,7 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
                         className="web-preview-visit-btn"
                       >
                         <span>{lang === 'id' ? 'Buka Situs' : 'Open Site'}</span>
-                        <ExternalLink size={14} />
+                        <ExternalLink size={14} aria-hidden="true" />
                       </a>
                     </div>
                   </div>
@@ -760,13 +722,13 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
                       {!iframeLoaded && (
                         <div className="web-preview-loading">
                           <div className="web-preview-spinner" />
-                          <span>{lang === 'id' ? 'Memuat preview interaktif...' : 'Loading interactive preview...'}</span>
+                          <span>{lang === 'id' ? 'Memuat live website interaktif...' : 'Loading interactive website preview...'}</span>
                         </div>
                       )}
                       <iframe
                         key={`${selectedProject.id}-${iframeKey}`}
                         src={safeLiveUrl}
-                        title={`${selectedProject.title} — Live Preview`}
+                        title={`${selectedDisplayTitle} — Live Preview`}
                         className="web-preview-iframe"
                         onLoad={() => setIframeLoaded(true)}
                         sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
@@ -776,7 +738,7 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
                     <div className="web-preview-footer-bar">
                       <span className="web-preview-host">{getLiveHost(safeLiveUrl)}</span>
                       <div className="web-preview-fallback-links">
-                        <span>{lang === 'id' ? 'Preview kosong atau terblokir?' : 'Preview blank or blocked?'}</span>
+                        <span>{lang === 'id' ? 'Preview terblokir browser?' : 'Preview blocked by host?'}</span>
                         <button type="button" className="web-preview-inline-btn" onClick={() => setPreviewMode('media')}>
                           {lang === 'id' ? 'Lihat Cover' : 'View Cover'}
                         </button>
@@ -787,20 +749,19 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
                     </div>
                   </div>
                 ) : isYouTubeUrl(selectedProject.mediaUrl) ? (
-                  <div className="modal-youtube-wrapper" style={{ position: 'relative', width: '100%', aspectRatio: '16/9', overflow: 'hidden', borderRadius: 'var(--border-radius-md)' }}>
+                  <div className="modal-youtube-wrapper">
                     <iframe
                       src={getYouTubeEmbedUrl(selectedProject.mediaUrl)}
-                      title={selectedProject.title}
+                      title={selectedDisplayTitle}
                       frameBorder="0"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                       allowFullScreen
-                      style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
                     />
                   </div>
                 ) : selectedProject.mediaType === 'video' ? (
-                  <video 
-                    src={selectedProject.mediaUrl} 
-                    controls 
+                  <video
+                    src={selectedProject.mediaUrl}
+                    controls
                     controlsList="nodownload nofullscreen"
                     onContextMenu={(e) => e.preventDefault()}
                     autoPlay
@@ -812,31 +773,28 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
                 ) : (
                   <img
                     src={selectedProject.mediaUrl}
-                    alt={selectedProject.title}
+                    alt={selectedDisplayTitle}
                     onContextMenu={(e) => e.preventDefault()}
                     draggable="false"
                     onError={(e) => {
-                      e.target.src = 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1200&q=80';
+                      e.target.style.display = 'none';
                     }}
                   />
                 )}
               </div>
 
               {/* Project Story / Description */}
-              <div className="modal-description">
-                <p>{selectedProject.description}</p>
-              </div>
+              {selectedProject.description && selectedProject.description.trim() && (
+                <div className="modal-description">
+                  <p>{selectedProject.description}</p>
+                </div>
+              )}
 
               {/* Additional Gallery Items */}
               {selectedProject.gallery && selectedProject.gallery.length > 0 && (
-                <div>
-                  <h4 style={{ 
-                    fontFamily: 'var(--font-serif)', 
-                    fontSize: '1.5rem', 
-                    marginBottom: '1rem',
-                    fontWeight: '400'
-                  }}>
-                    {lang === 'id' ? 'Galeri Tambahan' : 'Additional Gallery'}
+                <div className="modal-gallery-section">
+                  <h4 className="modal-gallery-heading">
+                    {lang === 'id' ? 'Galeri Dokumentasi' : 'Documentation Gallery'}
                   </h4>
                   <div className="modal-gallery">
                     {selectedProject.gallery.map((item, index) => {
@@ -848,48 +806,24 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
                       return (
                         <div key={index} className={`modal-gallery-item ${isSplit ? 'split' : isThird ? 'third' : ''} ${padding ? 'padded-item' : ''}`}>
                           {isVideoUrl(url) ? (
-                            <video 
-                              src={url} 
-                              controls 
+                            <video
+                              src={url}
+                              controls
                               controlsList="nodownload nofullscreen"
                               onContextMenu={(e) => e.preventDefault()}
-                              playsInline 
-                              style={padding ? {
-                                width: 'auto',
-                                maxWidth: '100%',
-                                height: 'auto',
-                                maxHeight: '650px',
-                                objectFit: 'contain',
-                                display: 'block',
-                                borderRadius: 'var(--border-radius-sm)',
-                                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.05)'
-                              } : {
-                                width: '100%',
-                                display: 'block',
-                                maxHeight: '780px',
-                                backgroundColor: 'var(--bg-secondary)',
-                                borderRadius: 'var(--border-radius-md)'
-                              }}
+                              playsInline
+                              className={padding ? 'gallery-media-padded' : 'gallery-media-full'}
                             />
                           ) : (
-                            <img 
-                              src={url} 
-                              alt={`${selectedProject.title} Gallery ${index + 1}`}
+                            <img
+                              src={url}
+                              alt={`${selectedDisplayTitle} Gallery ${index + 1}`}
                               loading="lazy"
                               onContextMenu={(e) => e.preventDefault()}
                               draggable="false"
-                              style={padding ? {
-                                width: 'auto',
-                                maxWidth: '100%',
-                                height: 'auto',
-                                maxHeight: '650px',
-                                objectFit: 'contain',
-                                display: 'block',
-                                borderRadius: 'var(--border-radius-sm)',
-                                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.05)'
-                              } : {}}
+                              className={padding ? 'gallery-media-padded' : 'gallery-media-full'}
                               onError={(e) => {
-                                e.target.style.display = 'none'; // hide broken images in gallery
+                                e.target.style.display = 'none';
                               }}
                             />
                           )}
@@ -899,10 +833,10 @@ const PortfolioGrid = ({ projects = [], activeCategory, setActiveCategory, viewM
                   </div>
                 </div>
               )}
-            </div>
-          </>
+            </motion.div>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
     </div>
   );
 };
