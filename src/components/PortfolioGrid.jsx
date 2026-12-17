@@ -1,12 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   ArrowUpRight,
+  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  ZoomIn,
   Play,
   X,
   Calendar,
   User,
   Cpu,
   Link,
+  Check,
   Grid,
   List,
   Globe,
@@ -16,9 +22,38 @@ import {
   ExternalLink,
   Image as ImageIcon
 } from 'lucide-react';
-import TiltedCard from './TiltedCard';
 import Masonry from './Masonry';
 import { motion, AnimatePresence } from 'motion/react';
+
+const INITIAL_VISIBLE_COUNT = 12;
+
+const IFRAME_RESTRICTED_HOSTS = [
+  'infinityfreeapp.com',
+  'epizy.com',
+  'rf.gd',
+  'free.nf',
+  'byethost'
+];
+
+const isIframeRestrictedHost = (url) => {
+  if (!url) return false;
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return IFRAME_RESTRICTED_HOSTS.some((blocked) => host === blocked || host.endsWith(`.${blocked}`));
+  } catch {
+    return false;
+  }
+};
+
+const markImgLoaded = (el) => {
+  if (el && el.complete && el.naturalWidth > 0) {
+    el.classList.add('is-loaded');
+  }
+};
+
+const handleImgLoad = (e) => {
+  e.currentTarget.classList.add('is-loaded');
+};
 
 const getSafeLiveUrl = (url) => {
   if (!url || typeof url !== 'string') return null;
@@ -127,16 +162,43 @@ const PortfolioGrid = ({
   const [previewDevice, setPreviewDevice] = useState('desktop');
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [iframeKey, setIframeKey] = useState(0);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [paginationState, setPaginationState] = useState({
+    category: activeCategory,
+    count: INITIAL_VISIBLE_COUNT
+  });
 
-  const handleOpenProject = (project) => {
-    const hasLiveUrl = Boolean(getSafeLiveUrl(project?.liveUrl));
-    setPreviewMode(hasLiveUrl ? 'live' : 'media');
+  const visibleCount = paginationState.category === activeCategory
+    ? paginationState.count
+    : INITIAL_VISIBLE_COUNT;
+
+  const buildCleanUrlWithoutProject = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('project');
+    return `${url.pathname}${url.search}${url.hash}`;
+  };
+
+  const handleOpenProject = useCallback((project, { syncUrl = true } = {}) => {
+    const safeUrl = getSafeLiveUrl(project?.liveUrl);
+    const embedBlocked = isIframeRestrictedHost(safeUrl) || project?.embeddable === false;
+    setPreviewMode(safeUrl && !embedBlocked ? 'live' : 'media');
     setPreviewDevice('desktop');
     setIframeLoaded(false);
     setIframeKey(0);
     setHoveredProject(null);
+    setLinkCopied(false);
+    setLightboxIndex(null);
     setSelectedProject(project);
-  };
+
+    if (syncUrl && project?.id) {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get('project') !== String(project.id)) {
+        url.searchParams.set('project', String(project.id));
+        window.history.pushState({ projectId: project.id }, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    }
+  }, []);
 
   const handleListItemMouseMove = (e) => {
     if (typeof window !== 'undefined' && !window.matchMedia('(pointer: fine)').matches) return;
@@ -173,56 +235,99 @@ const PortfolioGrid = ({
 
   const handleCopyLink = () => {
     if (!selectedProject) return;
-    const url = `${window.location.origin}${window.location.pathname}?project=${selectedProject.id}`;
-    navigator.clipboard.writeText(url)
-      .then(() => {
-        if (addToast) addToast(lang === 'id' ? 'Link karya berhasil disalin!' : 'Project link copied to clipboard!');
-      })
-      .catch(() => {
+    const shareUrl = `${window.location.origin}${window.location.pathname}?project=${encodeURIComponent(selectedProject.id)}`;
+
+    const onSuccess = () => {
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2200);
+      if (addToast) addToast(lang === 'id' ? 'Link karya berhasil disalin!' : 'Project link copied to clipboard!');
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareUrl)
+        .then(onSuccess)
+        .catch(() => {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = shareUrl;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            onSuccess();
+          } catch {
+            if (addToast) addToast(lang === 'id' ? 'Gagal menyalin link!' : 'Failed to copy link!', 'error');
+          }
+        });
+    } else {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = shareUrl;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        onSuccess();
+      } catch {
         if (addToast) addToast(lang === 'id' ? 'Gagal menyalin link!' : 'Failed to copy link!', 'error');
-      });
+      }
+    }
   };
 
-  const handleCloseModal = () => {
+  const handleCloseModal = useCallback(({ syncUrl = true } = {}) => {
+    setLightboxIndex(null);
     setSelectedProject(null);
-  };
+    setLinkCopied(false);
+    if (syncUrl) {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('project')) {
+        window.history.replaceState({}, document.title, buildCleanUrlWithoutProject());
+      }
+    }
+  }, []);
 
-  // Check URL query param ?project=ID for direct link views
+  // Open project automatically when visiting a direct ?project=ID share URL
   useEffect(() => {
     if (projects.length === 0) return;
     const params = new URLSearchParams(window.location.search);
     const projectId = params.get('project');
     if (projectId) {
-      const match = projects.find(p => p.id === projectId);
+      const match = projects.find(p => String(p.id) === String(projectId));
       if (match) {
         const timer = setTimeout(() => {
-          handleOpenProject(match);
-        }, 250);
+          handleOpenProject(match, { syncUrl: false });
+        }, 120);
         return () => clearTimeout(timer);
       }
     }
-  }, [projects]);
+  }, [projects, handleOpenProject]);
 
-  // Clean URL when modal closes
+  // Sync modal state with browser Back/Forward navigation
   useEffect(() => {
-    if (!selectedProject) {
+    const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('project')) {
-        window.history.replaceState({}, document.title, window.location.pathname);
+      const projectId = params.get('project');
+      if (projectId) {
+        const match = projects.find(p => String(p.id) === String(projectId));
+        if (match) {
+          handleOpenProject(match, { syncUrl: false });
+          return;
+        }
       }
-    }
-  }, [selectedProject]);
-
-  // Escape key closes modal cleanly
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setSelectedProject(null);
-      }
+      setLightboxIndex(null);
+      setSelectedProject(null);
+      setLinkCopied(false);
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [projects, handleOpenProject]);
 
   // Reset modal scroll position to top when opened
   useEffect(() => {
@@ -243,9 +348,28 @@ const PortfolioGrid = ({
     { id: 'random', label: 'Random Pict' }
   ];
 
-  const filteredProjects = activeCategory === 'all'
-    ? projects.filter(p => p.category !== 'random')
-    : projects.filter(p => p.category === activeCategory);
+  const categoryCounts = useMemo(() => {
+    const counts = { all: 0 };
+    for (const p of projects) {
+      if (p.category !== 'random') counts.all += 1;
+      counts[p.category] = (counts[p.category] || 0) + 1;
+    }
+    return counts;
+  }, [projects]);
+
+  const filteredProjects = useMemo(
+    () => (activeCategory === 'all'
+      ? projects.filter(p => p.category !== 'random')
+      : projects.filter(p => p.category === activeCategory)),
+    [projects, activeCategory]
+  );
+
+  const visibleProjects = useMemo(
+    () => filteredProjects.slice(0, visibleCount),
+    [filteredProjects, visibleCount]
+  );
+
+  const remainingCount = Math.max(0, filteredProjects.length - visibleProjects.length);
 
   const getCategoryLabel = (catId) => {
     const found = categories.find(c => c.id === catId);
@@ -253,7 +377,73 @@ const PortfolioGrid = ({
   };
 
   const safeLiveUrl = selectedProject ? getSafeLiveUrl(selectedProject.liveUrl) : null;
+  const isHostEmbedBlocked = Boolean(safeLiveUrl) && (isIframeRestrictedHost(safeLiveUrl) || selectedProject?.embeddable === false);
   const selectedDisplayTitle = selectedProject ? getProjectDisplayTitle(selectedProject, lang) : '';
+
+  // Prev / Next project list inside modal
+  const { prevProject, nextProject } = useMemo(() => {
+    if (!selectedProject) return { prevProject: null, nextProject: null };
+    const list = filteredProjects.some(p => p.id === selectedProject.id)
+      ? filteredProjects
+      : (selectedProject.category === 'random'
+          ? projects.filter(p => p.category === 'random')
+          : projects.filter(p => p.category !== 'random'));
+    if (list.length <= 1) return { prevProject: null, nextProject: null };
+    const idx = list.findIndex(p => p.id === selectedProject.id);
+    if (idx === -1) return { prevProject: null, nextProject: null };
+    return {
+      prevProject: list[(idx - 1 + list.length) % list.length],
+      nextProject: list[(idx + 1) % list.length]
+    };
+  }, [selectedProject, filteredProjects, projects]);
+
+  // All zoomable images in the currently open project (main image + gallery photos)
+  const lightboxImages = useMemo(() => {
+    if (!selectedProject) return [];
+    const imgs = [];
+    const mainIsImg = selectedProject.mediaUrl
+      && !isYouTubeUrl(selectedProject.mediaUrl)
+      && selectedProject.mediaType !== 'video';
+    if (mainIsImg) {
+      imgs.push({ url: selectedProject.mediaUrl, alt: selectedDisplayTitle });
+    }
+    if (Array.isArray(selectedProject.gallery)) {
+      selectedProject.gallery.forEach((item, idx) => {
+        const url = typeof item === 'string' ? item : item?.url;
+        if (url && !isVideoUrl(url)) {
+          imgs.push({ url, alt: `${selectedDisplayTitle} — ${idx + 1}` });
+        }
+      });
+    }
+    return imgs;
+  }, [selectedProject, selectedDisplayTitle]);
+
+  // Keyboard navigation for Lightbox and Modal (Escape, ArrowLeft, ArrowRight)
+  useEffect(() => {
+    if (!selectedProject) return;
+    const handleKeyDown = (e) => {
+      if (lightboxIndex !== null) {
+        if (e.key === 'Escape') {
+          setLightboxIndex(null);
+        } else if (e.key === 'ArrowLeft' && lightboxImages.length > 1) {
+          setLightboxIndex(prev => (prev - 1 + lightboxImages.length) % lightboxImages.length);
+        } else if (e.key === 'ArrowRight' && lightboxImages.length > 1) {
+          setLightboxIndex(prev => (prev + 1) % lightboxImages.length);
+        }
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        handleCloseModal();
+      } else if (e.key === 'ArrowLeft' && prevProject) {
+        handleOpenProject(prevProject);
+      } else if (e.key === 'ArrowRight' && nextProject) {
+        handleOpenProject(nextProject);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedProject, lightboxIndex, lightboxImages.length, prevProject, nextProject, handleCloseModal, handleOpenProject]);
 
   const getLiveHost = (url) => {
     try {
@@ -303,7 +493,10 @@ const PortfolioGrid = ({
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                   />
                 )}
-                <span className="filter-tab-text">{cat.label}</span>
+                <span className="filter-tab-text">
+                  <span>{cat.label}</span>
+                  <span className="filter-tab-count num">{categoryCounts[cat.id] || 0}</span>
+                </span>
               </button>
             ))}
           </div>
@@ -381,8 +574,9 @@ const PortfolioGrid = ({
               colorShiftOnHover={false}
             />
           ) : viewMode === 'list' ? (
-            <div className="portfolio-list">
-              {filteredProjects.map((project, index) => {
+            <>
+              <div className="portfolio-list">
+                {visibleProjects.map((project, index) => {
                 const displayTitle = getProjectDisplayTitle(project, lang);
                 const hasLive = Boolean(getSafeLiveUrl(project.liveUrl));
                 return (
@@ -476,78 +670,130 @@ const PortfolioGrid = ({
                 )}
               </AnimatePresence>
             </div>
+            {remainingCount > 0 && (
+              <div className="portfolio-load-more-wrap">
+                <button
+                  type="button"
+                  className="portfolio-load-more-btn"
+                  onClick={() => setPaginationState({ category: activeCategory, count: visibleCount + INITIAL_VISIBLE_COUNT })}
+                >
+                  <span>
+                    {lang === 'id'
+                      ? `Muat Karya Lainnya (+${remainingCount} tersisa)`
+                      : `Load More Works (+${remainingCount} remaining)`}
+                  </span>
+                </button>
+              </div>
+            )}
+          </>
           ) : (
-            <div className="portfolio-grid">
-              {filteredProjects.map((project, idx) => {
-                const displayTitle = getProjectDisplayTitle(project, lang);
-                const hasLive = Boolean(getSafeLiveUrl(project.liveUrl));
-                const isVid = project.mediaType === 'video' || isYouTubeUrl(project.mediaUrl);
-                const posterImage = project.poster || (project.gallery && project.gallery.find(g => g.url && !g.url.match(/\.(mp4|webm|ogg|mov)$/i))?.url) || '';
-                const spanClass = getCardSpanClass(idx, filteredProjects.length);
+            <>
+              <div className="portfolio-grid">
+                {visibleProjects.map((project, idx) => {
+                  const displayTitle = getProjectDisplayTitle(project, lang);
+                  const hasLive = Boolean(getSafeLiveUrl(project.liveUrl));
+                  const isVid = project.mediaType === 'video' || isYouTubeUrl(project.mediaUrl);
+                  const posterImage = project.poster || (project.gallery && project.gallery.find(g => g.url && !g.url.match(/\.(mp4|webm|ogg|mov)$/i))?.url) || '';
+                  const spanClass = getCardSpanClass(idx, visibleProjects.length);
 
-                return (
-                  <article
-                    key={project.id}
-                    className={`portfolio-card ${spanClass}`}
-                    role="button"
-                    tabIndex={0}
-                    onMouseMove={handleCardSpotlight}
-                    onClick={() => handleOpenProject(project)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        handleOpenProject(project);
-                      }
-                    }}
-                  >
-                    <div className="portfolio-card-media-wrapper">
-                      {hasLive && (
-                        <div className="live-web-badge">
-                          <span className="live-web-pulse" aria-hidden="true" />
-                          <Globe size={12} aria-hidden="true" />
-                          <span>Live Preview</span>
-                        </div>
-                      )}
-                      {isVid && (
-                        <div className="video-badge" aria-hidden="true">
-                          <Play size={14} fill="currentColor" />
-                        </div>
-                      )}
-                      <TiltedCard
-                        imageSrc={isYouTubeUrl(project.mediaUrl) ? getYouTubeThumbnail(project.mediaUrl) : project.mediaUrl}
-                        posterSrc={posterImage}
-                        altText={displayTitle}
-                        captionText={displayTitle}
-                        containerHeight="100%"
-                        containerWidth="100%"
-                        imageHeight="100%"
-                        imageWidth="100%"
-                        rotateAmplitude={5}
-                        scaleOnHover={1.04}
-                        showMobileWarning={false}
-                        showTooltip={false}
-                        displayOverlayContent={false}
-                        isVideo={project.mediaType === 'video' && !isYouTubeUrl(project.mediaUrl)}
-                      />
-                    </div>
-
-                    <div className="portfolio-card-meta">
-                      <div className="portfolio-card-meta-left">
-                        <div className="portfolio-card-eyebrow">
-                          <span className="portfolio-card-index num">{String(idx + 1).padStart(2, '0')}</span>
-                          <span className="portfolio-card-sep" aria-hidden="true">/</span>
-                          <span className="portfolio-card-cat">{getCategoryLabel(project.category)}</span>
-                        </div>
-                        <h3 className="portfolio-card-title">{displayTitle}</h3>
+                  return (
+                    <article
+                      key={project.id}
+                      className={`portfolio-card ${spanClass}`}
+                      role="button"
+                      tabIndex={0}
+                      onMouseMove={handleCardSpotlight}
+                      onClick={() => handleOpenProject(project)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleOpenProject(project);
+                        }
+                      }}
+                    >
+                      <div className="portfolio-card-media-wrapper">
+                        {hasLive && (
+                          <div className="live-web-badge">
+                            <span className="live-web-pulse" aria-hidden="true" />
+                            <Globe size={12} aria-hidden="true" />
+                            <span>Live Preview</span>
+                          </div>
+                        )}
+                        {isVid && (
+                          <div className="video-badge" aria-hidden="true">
+                            <Play size={14} fill="currentColor" />
+                          </div>
+                        )}
+                        {project.mediaType === 'video' && !isYouTubeUrl(project.mediaUrl) ? (
+                          <video
+                            src={posterImage || (project.mediaUrl && project.mediaUrl.includes('#t=')) ? project.mediaUrl : `${project.mediaUrl}#t=0.1`}
+                            poster={posterImage || undefined}
+                            className="portfolio-card-media"
+                            muted
+                            playsInline
+                            loop
+                            preload={posterImage ? 'none' : 'metadata'}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.play().catch(() => {});
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.pause();
+                              try {
+                                e.currentTarget.currentTime = 0.1;
+                              } catch {
+                                // Ignore seek errors before metadata is ready
+                              }
+                            }}
+                            onContextMenu={(e) => e.preventDefault()}
+                          />
+                        ) : (
+                          <img
+                            ref={markImgLoaded}
+                            src={isYouTubeUrl(project.mediaUrl) ? getYouTubeThumbnail(project.mediaUrl) : project.mediaUrl}
+                            alt={displayTitle}
+                            className="portfolio-card-media fade-img"
+                            loading="lazy"
+                            decoding="async"
+                            draggable="false"
+                            onLoad={handleImgLoad}
+                            onContextMenu={(e) => e.preventDefault()}
+                          />
+                        )}
                       </div>
-                      <span className="portfolio-card-arrow" aria-hidden="true">
-                        <ArrowUpRight size={18} />
-                      </span>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+
+                      <div className="portfolio-card-meta">
+                        <div className="portfolio-card-meta-left">
+                          <div className="portfolio-card-eyebrow">
+                            <span className="portfolio-card-index num">{String(idx + 1).padStart(2, '0')}</span>
+                            <span className="portfolio-card-sep" aria-hidden="true">/</span>
+                            <span className="portfolio-card-cat">{getCategoryLabel(project.category)}</span>
+                          </div>
+                          <h3 className="portfolio-card-title">{displayTitle}</h3>
+                        </div>
+                        <span className="portfolio-card-arrow" aria-hidden="true">
+                          <ArrowUpRight size={18} />
+                        </span>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+              {remainingCount > 0 && (
+                <div className="portfolio-load-more-wrap">
+                  <button
+                    type="button"
+                    className="portfolio-load-more-btn"
+                    onClick={() => setPaginationState({ category: activeCategory, count: visibleCount + INITIAL_VISIBLE_COUNT })}
+                  >
+                    <span>
+                      {lang === 'id'
+                        ? `Muat Karya Lainnya (+${remainingCount} tersisa)`
+                        : `Load More Works (+${remainingCount} remaining)`}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </motion.div>
       </AnimatePresence>
@@ -582,10 +828,16 @@ const PortfolioGrid = ({
                   <ExternalLink size={18} />
                 </a>
               )}
-              <button type="button" className="modal-control-btn" onClick={handleCopyLink} title="Salin Link Karya" aria-label="Salin link karya ke clipboard">
-                <Link size={18} />
+              <button
+                type="button"
+                className={`modal-control-btn ${linkCopied ? 'is-copied' : ''}`}
+                onClick={handleCopyLink}
+                title={linkCopied ? (lang === 'id' ? 'Link Tersalin' : 'Link Copied') : (lang === 'id' ? 'Salin Link Karya' : 'Copy Project Link')}
+                aria-label={lang === 'id' ? 'Salin link karya ke clipboard' : 'Copy project link to clipboard'}
+              >
+                {linkCopied ? <Check size={18} /> : <Link size={18} />}
               </button>
-              <button type="button" className="modal-control-btn modal-close-btn" onClick={handleCloseModal} title="Tutup" aria-label="Tutup detail karya">
+              <button type="button" className="modal-control-btn modal-close-btn" onClick={() => handleCloseModal()} title="Tutup" aria-label="Tutup detail karya">
                 <X size={18} />
               </button>
             </div>
@@ -598,7 +850,29 @@ const PortfolioGrid = ({
               transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="modal-header">
-                <div className="modal-category">{getCategoryLabel(selectedProject.category)}</div>
+                <div className="modal-header-top">
+                  <div className="modal-category-group">
+                    <div className="modal-category">{getCategoryLabel(selectedProject.category)}</div>
+                    {safeLiveUrl && (
+                      <span className="modal-live-pill">
+                        <span className="live-web-pulse" aria-hidden="true" />
+                        <span>Live Demo</span>
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className={`modal-share-btn ${linkCopied ? 'is-copied' : ''}`}
+                    onClick={handleCopyLink}
+                  >
+                    {linkCopied ? <Check size={14} aria-hidden="true" /> : <Link size={14} aria-hidden="true" />}
+                    <span>
+                      {linkCopied
+                        ? (lang === 'id' ? 'Link Tersalin!' : 'Link Copied!')
+                        : (lang === 'id' ? 'Salin Link Proyek' : 'Copy Project Link')}
+                    </span>
+                  </button>
+                </div>
                 <h1 className="modal-title">{selectedDisplayTitle}</h1>
 
                 <div className="modal-metadata">
@@ -761,6 +1035,7 @@ const PortfolioGrid = ({
                 ) : selectedProject.mediaType === 'video' ? (
                   <video
                     src={selectedProject.mediaUrl}
+                    poster={selectedProject.poster || undefined}
                     controls
                     controlsList="nodownload nofullscreen"
                     onContextMenu={(e) => e.preventDefault()}
@@ -771,17 +1046,111 @@ const PortfolioGrid = ({
                     className="modal-video-player"
                   />
                 ) : (
-                  <img
-                    src={selectedProject.mediaUrl}
-                    alt={selectedDisplayTitle}
-                    onContextMenu={(e) => e.preventDefault()}
-                    draggable="false"
-                    onError={(e) => {
-                      e.target.style.display = 'none';
-                    }}
-                  />
+                  <div className="modal-main-img-wrap">
+                    <img
+                      ref={markImgLoaded}
+                      src={selectedProject.mediaUrl}
+                      alt={selectedDisplayTitle}
+                      className="fade-img modal-zoomable-img"
+                      decoding="async"
+                      onLoad={handleImgLoad}
+                      onClick={() => setLightboxIndex(0)}
+                      onContextMenu={(e) => e.preventDefault()}
+                      draggable="false"
+                      onError={(e) => {
+                        e.target.style.display = 'none';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="modal-zoom-hint"
+                      onClick={() => setLightboxIndex(0)}
+                      aria-label={lang === 'id' ? 'Perbesar gambar' : 'Zoom image'}
+                    >
+                      <ZoomIn size={14} aria-hidden="true" />
+                      <span>{lang === 'id' ? 'Perbesar' : 'Zoom'}</span>
+                    </button>
+                    {safeLiveUrl && isHostEmbedBlocked && (
+                      <div className="web-embed-notice-bar">
+                        <div className="web-embed-notice-copy">
+                          <span className="web-preview-host">{getLiveHost(safeLiveUrl)}</span>
+                          <span>
+                            {lang === 'id'
+                              ? 'Hosting situs ini mewajibkan preview dibuka langsung di tab baru untuk keamanan cookie.'
+                              : 'This host requires opening the live site directly in a new tab due to cross-site cookie policy.'}
+                          </span>
+                        </div>
+                        <a
+                          href={safeLiveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="web-embed-notice-cta"
+                        >
+                          <span>{lang === 'id' ? 'Buka Live Website' : 'Open Live Website'}</span>
+                          <ExternalLink size={14} aria-hidden="true" />
+                        </a>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
+
+              {/* Structured Case Study Summary (for Web / Featured Projects) */}
+              {selectedProject.caseStudy && (
+                <section className="modal-case-study" aria-label={lang === 'id' ? 'Ringkasan Studi Kasus' : 'Case Study Summary'}>
+                  <div className="case-study-head">
+                    <span className="case-study-eyebrow num">
+                      {lang === 'id' ? 'STUDI KASUS // RINGKASAN' : 'CASE STUDY // OVERVIEW'}
+                    </span>
+                    {selectedProject.caseStudy.role && (
+                      <span className="case-study-role">{selectedProject.caseStudy.role}</span>
+                    )}
+                  </div>
+
+                  <div className="case-study-grid">
+                    {selectedProject.caseStudy.challenge && (
+                      <div className="case-study-card">
+                        <div className="case-study-label num">
+                          01 / {lang === 'id' ? 'Tantangan' : 'Challenge'}
+                        </div>
+                        <p className="case-study-copy">
+                          {lang === 'en' && selectedProject.caseStudy.challengeEn
+                            ? selectedProject.caseStudy.challengeEn
+                            : selectedProject.caseStudy.challenge}
+                        </p>
+                      </div>
+                    )}
+                    {selectedProject.caseStudy.solution && (
+                      <div className="case-study-card">
+                        <div className="case-study-label num">
+                          02 / {lang === 'id' ? 'Solusi & Eksekusi' : 'Solution & Build'}
+                        </div>
+                        <p className="case-study-copy">
+                          {lang === 'en' && selectedProject.caseStudy.solutionEn
+                            ? selectedProject.caseStudy.solutionEn
+                            : selectedProject.caseStudy.solution}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {Array.isArray(selectedProject.caseStudy.highlights) && selectedProject.caseStudy.highlights.length > 0 && (
+                    <div className="case-study-highlights">
+                      <div className="case-study-label num">
+                        03 / {lang === 'id' ? 'Fitur & Hasil Utama' : 'Key Features & Impact'}
+                      </div>
+                      <ul className="case-study-chips">
+                        {(lang === 'en' && Array.isArray(selectedProject.caseStudy.highlightsEn)
+                          ? selectedProject.caseStudy.highlightsEn
+                          : selectedProject.caseStudy.highlights
+                        ).map((item, idx) => (
+                          <li key={idx} className="case-study-chip">{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </section>
+              )}
 
               {/* Project Story / Description */}
               {selectedProject.description && selectedProject.description.trim() && (
@@ -810,18 +1179,26 @@ const PortfolioGrid = ({
                               src={url}
                               controls
                               controlsList="nodownload nofullscreen"
+                              preload="none"
                               onContextMenu={(e) => e.preventDefault()}
                               playsInline
                               className={padding ? 'gallery-media-padded' : 'gallery-media-full'}
                             />
                           ) : (
                             <img
+                              ref={markImgLoaded}
                               src={url}
                               alt={`${selectedDisplayTitle} Gallery ${index + 1}`}
                               loading="lazy"
+                              decoding="async"
+                              onLoad={handleImgLoad}
+                              onClick={() => {
+                                const lbIdx = lightboxImages.findIndex(img => img.url === url);
+                                if (lbIdx > -1) setLightboxIndex(lbIdx);
+                              }}
                               onContextMenu={(e) => e.preventDefault()}
                               draggable="false"
-                              className={padding ? 'gallery-media-padded' : 'gallery-media-full'}
+                              className={`${padding ? 'gallery-media-padded' : 'gallery-media-full'} fade-img modal-zoomable-img`}
                               onError={(e) => {
                                 e.target.style.display = 'none';
                               }}
@@ -833,7 +1210,105 @@ const PortfolioGrid = ({
                   </div>
                 </div>
               )}
+
+              {/* Prev / Next Project Navigation */}
+              {(prevProject || nextProject) && (
+                <nav className="modal-prev-next" aria-label={lang === 'id' ? 'Navigasi antar karya' : 'Project navigation'}>
+                  {prevProject ? (
+                    <button
+                      type="button"
+                      className="modal-nav-card modal-nav-prev"
+                      onClick={() => handleOpenProject(prevProject)}
+                    >
+                      <span className="modal-nav-eyebrow num">
+                        <ArrowLeft size={14} aria-hidden="true" />
+                        <span>{lang === 'id' ? 'Karya Sebelumnya' : 'Previous Work'}</span>
+                      </span>
+                      <span className="modal-nav-title">{getProjectDisplayTitle(prevProject, lang)}</span>
+                      <span className="modal-nav-cat">{getCategoryLabel(prevProject.category)}</span>
+                    </button>
+                  ) : <div />}
+
+                  {nextProject ? (
+                    <button
+                      type="button"
+                      className="modal-nav-card modal-nav-next"
+                      onClick={() => handleOpenProject(nextProject)}
+                    >
+                      <span className="modal-nav-eyebrow num">
+                        <span>{lang === 'id' ? 'Karya Berikutnya' : 'Next Work'}</span>
+                        <ArrowRight size={14} aria-hidden="true" />
+                      </span>
+                      <span className="modal-nav-title">{getProjectDisplayTitle(nextProject, lang)}</span>
+                      <span className="modal-nav-cat">{getCategoryLabel(nextProject.category)}</span>
+                    </button>
+                  ) : <div />}
+                </nav>
+              )}
             </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Full-Screen Photo Lightbox */}
+      <AnimatePresence>
+        {lightboxIndex !== null && lightboxImages[lightboxIndex] && (
+          <motion.div
+            className="lightbox-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-label={lang === 'id' ? 'Pratinjau foto layar penuh' : 'Full-screen photo lightbox'}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setLightboxIndex(null);
+            }}
+          >
+            <div className="lightbox-topbar">
+              <span className="lightbox-counter num">
+                {String(lightboxIndex + 1).padStart(2, '0')} / {String(lightboxImages.length).padStart(2, '0')}
+              </span>
+              <button
+                type="button"
+                className="modal-control-btn modal-close-btn"
+                onClick={() => setLightboxIndex(null)}
+                aria-label={lang === 'id' ? 'Tutup pratinjau penuh' : 'Close lightbox'}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {lightboxImages.length > 1 && (
+              <button
+                type="button"
+                className="lightbox-arrow lightbox-arrow-prev"
+                onClick={() => setLightboxIndex((lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length)}
+                aria-label={lang === 'id' ? 'Foto sebelumnya' : 'Previous photo'}
+              >
+                <ChevronLeft size={24} />
+              </button>
+            )}
+
+            <img
+              src={lightboxImages[lightboxIndex].url}
+              alt={lightboxImages[lightboxIndex].alt}
+              className="lightbox-img"
+              draggable="false"
+              onContextMenu={(e) => e.preventDefault()}
+            />
+
+            {lightboxImages.length > 1 && (
+              <button
+                type="button"
+                className="lightbox-arrow lightbox-arrow-next"
+                onClick={() => setLightboxIndex((lightboxIndex + 1) % lightboxImages.length)}
+                aria-label={lang === 'id' ? 'Foto berikutnya' : 'Next photo'}
+              >
+                <ChevronRight size={24} />
+              </button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

@@ -3,45 +3,116 @@
     "id": "1797515185896",
     "title": "EVENTIX",
     "category": "web",
-    "description": "",
-    "client": "",
-    "date": "",
-    "tools": [],
+    "description": "Platform katalog dan reservasi tiket konser live serta festival resmi. Dilengkapi fitur pencarian artis, band, atau venue, katalog jadwal pertunjukan dengan status ketersediaan tiket, serta sistem e-ticket QR code.",
+    "client": "Platform Tiket Konser",
+    "date": "2026",
+    "tools": [
+      "Web Development",
+      "UI/UX Design",
+      "Responsive Layout"
+    ],
     "featured": true,
     "mediaType": "image",
     "mediaUrl": "/uploads/1797515185851_Screenshot_2026-12-17_204550.webp",
     "gallery": [],
-    "liveUrl": "https://eventix-konser.infinityfreeapp.com/"
+    "liveUrl": "https://eventix-konser.infinityfreeapp.com/",
+    "caseStudy": {
+      "role": "Web Development & UI/UX",
+      "challenge": "Menyusun alur pencarian konser dan pemilihan kategori tiket yang cepat dipahami tanpa tampilan yang penuh atau membingungkan pembeli.",
+      "challengeEn": "Designing a fast concert discovery and ticket reservation flow without cluttered layouts or confusing seat tiers.",
+      "solution": "Merancang hero berfokus pada kolom pencarian jadwal, katalog konser dengan status ketersediaan yang jelas, serta alur reservasi hingga penerbitan e-ticket QR code.",
+      "solutionEn": "Built a search-first hero, scannable concert schedule catalog with live availability badges, and a streamlined QR e-ticket reservation flow.",
+      "highlights": [
+        "Pencarian Artis & Venue",
+        "Katalog Jadwal & Status Tiket",
+        "Alur E-Ticket QR Code",
+        "Responsif Desktop & Mobile"
+      ],
+      "highlightsEn": [
+        "Artist & Venue Search",
+        "Schedule Catalog & Ticket Status",
+        "QR Code E-Ticket Flow",
+        "Desktop & Mobile Responsive"
+      ]
+    }
   },
   {
     "id": "1797497866328",
     "title": "RuangFrame",
     "category": "web",
-    "description": "",
-    "client": "",
-    "date": "",
-    "tools": [],
+    "description": "Aplikasi web photo culling dan client proofing untuk fotografer studio. Fotografer cukup menempelkan link Google Drive, klien memilih foto langsung di browser lengkap dengan watermark dan catatan revisi, lalu editor menyalin filter nama file ke Adobe Lightroom.",
+    "client": "Kaluna Visual / Photography Tool",
+    "date": "2026",
+    "tools": [
+      "React",
+      "UI/UX Design",
+      "Google Drive Workflow",
+      "Vercel"
+    ],
     "featured": true,
     "mediaType": "image",
     "mediaUrl": "uploads/1797497866256_Screenshot_2026-12-17_155721.webp",
     "gallery": [],
     "backgroundColor": "",
-    "liveUrl": "https://studio-cull.vercel.app/"
+    "liveUrl": "https://studio-cull.vercel.app/",
+    "caseStudy": {
+      "role": "Product Design & Frontend Engineering",
+      "challenge": "Proses pemilihan foto oleh klien fotografi sering memakan waktu karena harus mencatat kode file manual lewat chat WhatsApp yang rawan salah ketik.",
+      "challengeEn": "Client photo selection for studio shoots often slows down when clients manually list filenames over WhatsApp messages.",
+      "solution": "Membangun ruang galeri berbasis browser dengan mode pilih & bandingkan, perlindungan watermark aktif, kolom catatan per foto, serta generator filter nama file siap tempel ke Lightroom.",
+      "solutionEn": "Built a browser-based proofing gallery with selection & compare modes, active watermark protection, per-photo revision notes, and one-click Lightroom filename filter export.",
+      "highlights": [
+        "Integrasi Link Google Drive",
+        "Mode Galeri & Bandingkan",
+        "Watermark & Catatan Klien",
+        "Ekspor Filter ke Lightroom"
+      ],
+      "highlightsEn": [
+        "Google Drive Link Workflow",
+        "Gallery & Compare View",
+        "Watermark & Client Notes",
+        "Lightroom Filter Export"
+      ]
+    }
   },
   {
     "id": "1795548688501",
-    "title": "",
+    "title": "Afour Bakery",
     "category": "web",
-    "description": "",
-    "client": "",
-    "date": "",
-    "tools": [],
+    "description": "Website storefront dan katalog menu untuk brand bakery dengan nuansa visual hangat dan bersahabat. Menyajikan tampilan menu kue dan roti, navigasi sederhana, fitur pencarian produk, serta tombol kontak pemesanan.",
+    "client": "Afour Bakery",
+    "date": "2025",
+    "tools": [
+      "HTML/CSS",
+      "JavaScript",
+      "UI/UX Design",
+      "GitHub Pages"
+    ],
     "featured": true,
     "mediaType": "image",
     "mediaUrl": "/uploads/1795548688464_Screenshot__379_.webp",
     "gallery": [],
     "backgroundColor": "",
-    "liveUrl": "https://chocopie21.github.io/afour-bakery/"
+    "liveUrl": "https://chocopie21.github.io/afour-bakery/",
+    "caseStudy": {
+      "role": "Web Design & Frontend Development",
+      "challenge": "Menghadirkan identitas digital toko roti yang hangat, menggugah selera, dan memudahkan pelanggan menelusuri variasi menu dari perangkat apa pun.",
+      "challengeEn": "Creating a warm, appetizing digital storefront that lets customers browse bakery menus effortlessly on any device.",
+      "solution": "Menerapkan tipografi editorial yang ramah, palet warna krem-cokelat hangat, showcase fotografi produk, serta struktur menu dan keranjang belanja yang ringkas.",
+      "solutionEn": "Crafted friendly editorial typography, a warm cream-and-cocoa palette, product photography showcase, and a streamlined menu & cart experience.",
+      "highlights": [
+        "Storefront Hangat & Modern",
+        "Katalog Menu & Pencarian",
+        "Halaman Tentang & Kontak",
+        "Ringan & Cepat di Mobile"
+      ],
+      "highlightsEn": [
+        "Warm Modern Storefront UI",
+        "Menu Catalog & Search",
+        "About & Contact Pages",
+        "Lightweight Mobile UX"
+      ]
+    }
   },
   {
     "id": "1788657124477",
@@ -187,17 +258,20 @@
   },
   {
     "id": "1785296320207",
-    "title": "",
+    "title": "Video Kampanye & Reels",
     "category": "videography",
-    "description": "",
+    "description": "Produksi dan penyuntingan video kampanye pendek dengan subtitle dinamis untuk kebutuhan konten media sosial.",
     "client": "",
-    "date": "",
-    "tools": [],
+    "date": "2025",
+    "tools": [
+      "Adobe Premiere Pro"
+    ],
     "featured": true,
     "mediaType": "video",
     "mediaUrl": "/uploads/1785296320070_revisi.mp4",
     "gallery": [],
-    "backgroundColor": ""
+    "backgroundColor": "",
+    "poster": "uploads/poster_1785296320207.jpg"
   },
   {
     "id": "1784500425541",
@@ -540,15 +614,15 @@
     "tools": [],
     "featured": true,
     "mediaType": "image",
-    "mediaUrl": "uploads/1783396687986_DJI_0283.jpg",
+    "mediaUrl": "uploads/1783396687986_DJI_0283.webp",
     "gallery": [
       {
-        "url": "uploads/1782405111805_DSCF0466__Large_.jpg",
+        "url": "uploads/1782405111805_DSCF0466__Large_.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1782405111829_DSCF0459__Large_.jpg",
+        "url": "uploads/1782405111829_DSCF0459__Large_.webp",
         "layout": "half",
         "padding": false
       },
@@ -558,22 +632,22 @@
         "padding": true
       },
       {
-        "url": "uploads/1782405111890_DSCF0479__Large_.jpg",
+        "url": "uploads/1782405111890_DSCF0479__Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1782405111911_DSCF0480__Large_.jpg",
+        "url": "uploads/1782405111911_DSCF0480__Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1782405111932_DSCF0472-Edit__Large_.jpg",
+        "url": "uploads/1782405111932_DSCF0472-Edit__Large_.webp",
         "layout": "full",
         "padding": true
       },
       {
-        "url": "uploads/1782405111957_DSCF0481__Large_.jpg",
+        "url": "uploads/1782405111957_DSCF0481__Large_.webp",
         "layout": "full",
         "padding": false
       },
@@ -583,27 +657,27 @@
         "padding": false
       },
       {
-        "url": "uploads/1782405112039_DSCF0483__Large_.jpg",
+        "url": "uploads/1782405112039_DSCF0483__Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1782405112074_DSCF0507__Large_.jpg",
+        "url": "uploads/1782405112074_DSCF0507__Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1782405112106_DSCF0509__Large_.jpg",
+        "url": "uploads/1782405112106_DSCF0509__Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1782405112150_DSCF0508__Large_.jpg",
+        "url": "uploads/1782405112150_DSCF0508__Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1783395154368_SAMPLE-25__Large_.jpg",
+        "url": "uploads/1783395154368_SAMPLE-25__Large_.webp",
         "layout": "full",
         "padding": false
       },
@@ -618,12 +692,12 @@
         "padding": false
       },
       {
-        "url": "uploads/1783396559442_KIAS_FEST__96___Large_.jpg",
+        "url": "uploads/1783396559442_KIAS_FEST__96___Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1783396559559_KIAS_FEST__145___Large_.jpg",
+        "url": "uploads/1783396559559_KIAS_FEST__145___Large_.webp",
         "layout": "full",
         "padding": false
       },
@@ -670,7 +744,8 @@
         "padding": false
       }
     ],
-    "backgroundColor": ""
+    "backgroundColor": "",
+    "poster": "uploads/poster_1782404695643.jpg"
   },
   {
     "id": "1784246986476",
@@ -765,7 +840,8 @@
         "padding": true
       }
     ],
-    "backgroundColor": ""
+    "backgroundColor": "",
+    "poster": "uploads/poster_1784316073493.jpg"
   },
   {
     "id": "1784246600040",
@@ -851,12 +927,12 @@
         "padding": false
       },
       {
-        "url": "uploads/1783464706638_ada_apa_di_krw.jpg",
+        "url": "uploads/1783464706638_ada_apa_di_krw.webp",
         "layout": "third",
         "padding": false
       },
       {
-        "url": "uploads/1783464706716_Slice_2.jpg",
+        "url": "uploads/1783464706716_Slice_2.webp",
         "layout": "third",
         "padding": false
       },
@@ -866,7 +942,7 @@
         "padding": false
       },
       {
-        "url": "uploads/1783464706871_potongan_kiri.jpg",
+        "url": "uploads/1783464706871_potongan_kiri.webp",
         "layout": "third",
         "padding": false
       },
@@ -881,107 +957,107 @@
         "padding": false
       },
       {
-        "url": "uploads/1783464707060_Recap_FM_1.jpg",
+        "url": "uploads/1783464707060_Recap_FM_1.webp",
         "layout": "third",
         "padding": false
       },
       {
-        "url": "uploads/1783464707153_Recap_FM_2.jpg",
+        "url": "uploads/1783464707153_Recap_FM_2.webp",
         "layout": "third",
         "padding": false
       },
       {
-        "url": "uploads/1783464707214_Recap_FM_3.jpg",
+        "url": "uploads/1783464707214_Recap_FM_3.webp",
         "layout": "third",
         "padding": false
       },
       {
-        "url": "uploads/1783464707291_Frame_84.jpg",
+        "url": "uploads/1783464707291_Frame_84.webp",
         "layout": "third",
         "padding": false
       },
       {
-        "url": "uploads/1783464707368_Frame_88.jpg",
+        "url": "uploads/1783464707368_Frame_88.webp",
         "layout": "third",
         "padding": false
       },
       {
-        "url": "uploads/1783464707436_Frame_85.jpg",
+        "url": "uploads/1783464707436_Frame_85.webp",
         "layout": "third",
         "padding": false
       },
       {
-        "url": "uploads/1783464707521_Frame_87.jpg",
+        "url": "uploads/1783464707521_Frame_87.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1783464707601_Frame_86.jpg",
+        "url": "uploads/1783464707601_Frame_86.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1783464707663_slide_6.jpg",
+        "url": "uploads/1783464707663_slide_6.webp",
         "layout": "third",
         "padding": false
       },
       {
-        "url": "uploads/1783464707734_slide_4.jpg",
+        "url": "uploads/1783464707734_slide_4.webp",
         "layout": "third",
         "padding": false
       },
       {
-        "url": "uploads/1783464707800_slide_3.jpg",
+        "url": "uploads/1783464707800_slide_3.webp",
         "layout": "third",
         "padding": false
       },
       {
-        "url": "uploads/1783464707864_slide_2.jpg",
+        "url": "uploads/1783464707864_slide_2.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1783464707936_slide_5.jpg",
+        "url": "uploads/1783464707936_slide_5.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1783464707997_slide_6.jpg",
+        "url": "uploads/1783464707997_slide_6.webp",
         "layout": "third",
         "padding": false
       },
       {
-        "url": "uploads/1783464708059_slide_2.jpg",
+        "url": "uploads/1783464708059_slide_2.webp",
         "layout": "third",
         "padding": false
       },
       {
-        "url": "uploads/1783464708121_slide_3.jpg",
+        "url": "uploads/1783464708121_slide_3.webp",
         "layout": "third",
         "padding": false
       },
       {
-        "url": "uploads/1783464708204_slide_4.jpg",
+        "url": "uploads/1783464708204_slide_4.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1783464708287_slide_5.jpg",
+        "url": "uploads/1783464708287_slide_5.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1783464708364_happy_new_year.jpg",
+        "url": "uploads/1783464708364_happy_new_year.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1783464708445_hari_pahlawan.jpg",
+        "url": "uploads/1783464708445_hari_pahlawan.webp",
         "layout": "full",
         "padding": true
       },
       {
-        "url": "uploads/1783464708535_isra_miraj.jpg",
+        "url": "uploads/1783464708535_isra_miraj.webp",
         "layout": "full",
         "padding": false
       }
@@ -1000,7 +1076,8 @@
     "mediaType": "video",
     "mediaUrl": "uploads/1783398842927_Kaluna_visual_-_Photography_Videography_in_Karawang_Indonesia.mp4",
     "gallery": [],
-    "backgroundColor": ""
+    "backgroundColor": "",
+    "poster": "uploads/poster_1783398842988.jpg"
   },
   {
     "id": "1783397249424",
@@ -1012,25 +1089,25 @@
     "tools": [],
     "featured": true,
     "mediaType": "image",
-    "mediaUrl": "uploads/1783397249065_9adfe1220265393.67bfe1d44e171.jpg",
+    "mediaUrl": "uploads/1783397249065_9adfe1220265393.67bfe1d44e171.webp",
     "gallery": [
       {
-        "url": "uploads/1783397249133_6e7f31220265393.67bfe1d44e75f.jpg",
+        "url": "uploads/1783397249133_6e7f31220265393.67bfe1d44e75f.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1783397249204_508171220265393.67bfe1d44f6a2.jpg",
+        "url": "uploads/1783397249204_508171220265393.67bfe1d44f6a2.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1783397249286_86165f220265393.67bfe1d44ef32.jpg",
+        "url": "uploads/1783397249286_86165f220265393.67bfe1d44ef32.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1783397249396_15d3ef220265393.67bfe1d44fc1b.jpg",
+        "url": "uploads/1783397249396_15d3ef220265393.67bfe1d44fc1b.webp",
         "layout": "full",
         "padding": false
       }
@@ -1047,25 +1124,25 @@
     "tools": [],
     "featured": true,
     "mediaType": "image",
-    "mediaUrl": "uploads/1783397176684_13a5f5218085469.679b609d9d866.jpg",
+    "mediaUrl": "uploads/1783397176684_13a5f5218085469.679b609d9d866.webp",
     "gallery": [
       {
-        "url": "uploads/1783397176767_b47be2218085469.679b609d9cfd7.jpg",
+        "url": "uploads/1783397176767_b47be2218085469.679b609d9cfd7.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1783397176842_08502c218085469.679b609d9ea59.jpg",
+        "url": "uploads/1783397176842_08502c218085469.679b609d9ea59.webp",
         "layout": "full",
         "padding": true
       },
       {
-        "url": "uploads/1783397176921_a3fdd0218085469.679b609d9e2da.jpg",
+        "url": "uploads/1783397176921_a3fdd0218085469.679b609d9e2da.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1783397177011_d2efde218085469.679b609d9ddc5.jpg",
+        "url": "uploads/1783397177011_d2efde218085469.679b609d9ddc5.webp",
         "layout": "full",
         "padding": false
       }
@@ -1084,10 +1161,10 @@
     ],
     "featured": true,
     "mediaType": "image",
-    "mediaUrl": "uploads/1783397067658_3867e2229672141.6868e8f332640.jpg",
+    "mediaUrl": "uploads/1783397067658_3867e2229672141.6868e8f332640.webp",
     "gallery": [
       {
-        "url": "uploads/1783397067773_2bb19e229672141.6868e8f3318c4.jpg",
+        "url": "uploads/1783397067773_2bb19e229672141.6868e8f3318c4.webp",
         "layout": "full",
         "padding": false
       },
@@ -1097,7 +1174,7 @@
         "padding": false
       },
       {
-        "url": "uploads/1783397067973_ed820a229672141.6868e8f330c7c.jpg",
+        "url": "uploads/1783397067973_ed820a229672141.6868e8f330c7c.webp",
         "layout": "full",
         "padding": true
       },
@@ -1107,7 +1184,7 @@
         "padding": false
       },
       {
-        "url": "uploads/1783397068283_3bbc0b229672141.6868e8f332f9b.jpg",
+        "url": "uploads/1783397068283_3bbc0b229672141.6868e8f332f9b.webp",
         "layout": "full",
         "padding": false
       }
@@ -1124,130 +1201,130 @@
     "tools": [],
     "featured": true,
     "mediaType": "image",
-    "mediaUrl": "uploads/1781892396130_kaluna_visual-5.jpg",
+    "mediaUrl": "uploads/1781892396130_kaluna_visual-5.webp",
     "gallery": [
       {
-        "url": "uploads/1781892396293_kaluna_visual-2.jpg",
+        "url": "uploads/1781892396293_kaluna_visual-2.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1781892396469_kaluna_visual-5.jpg",
+        "url": "uploads/1781892396469_kaluna_visual-5.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1781892396655_kaluna_visual-1.jpg",
+        "url": "uploads/1781892396655_kaluna_visual-1.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781892396876_kaluna_visual-3.jpg",
+        "url": "uploads/1781892396876_kaluna_visual-3.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781892397104_kaluna_visual-4.jpg",
+        "url": "uploads/1781892397104_kaluna_visual-4.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781892397332_kaluna_visual-1.jpg",
+        "url": "uploads/1781892397332_kaluna_visual-1.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1781892397524_kaluna_visual-2.jpg",
+        "url": "uploads/1781892397524_kaluna_visual-2.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1781892397730_kaluna_visual-5.jpg",
+        "url": "uploads/1781892397730_kaluna_visual-5.webp",
         "layout": "full",
         "padding": true
       },
       {
-        "url": "uploads/1781892397960_kaluna_visual-4.jpg",
+        "url": "uploads/1781892397960_kaluna_visual-4.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781892398204_kaluna_visual-3.jpg",
+        "url": "uploads/1781892398204_kaluna_visual-3.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781892398465_kaluna_visual-1.jpg",
+        "url": "uploads/1781892398465_kaluna_visual-1.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781892399357_kaluna_visual-5.jpg",
+        "url": "uploads/1781892399357_kaluna_visual-5.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781892399657_kaluna_visual-2.jpg",
+        "url": "uploads/1781892399657_kaluna_visual-2.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1781892399951_kaluna_visual-3.jpg",
+        "url": "uploads/1781892399951_kaluna_visual-3.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1781892400195_kaluna_visual-4.jpg",
+        "url": "uploads/1781892400195_kaluna_visual-4.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781892400375_kaluna_visual-1.jpg",
+        "url": "uploads/1781892400375_kaluna_visual-1.webp",
         "layout": "full",
         "padding": true
       },
       {
-        "url": "uploads/1781892400554_kaluna_visual-2.jpg",
+        "url": "uploads/1781892400554_kaluna_visual-2.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781892400767_kaluna_visual-5.jpg",
+        "url": "uploads/1781892400767_kaluna_visual-5.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1781892400998_kaluna_visual-4.jpg",
+        "url": "uploads/1781892400998_kaluna_visual-4.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1781892401199_kaluna_visual-3.jpg",
+        "url": "uploads/1781892401199_kaluna_visual-3.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781892401391_kaluna_visual-1.jpg",
+        "url": "uploads/1781892401391_kaluna_visual-1.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781892401600_kaluna_visual-5.jpg",
+        "url": "uploads/1781892401600_kaluna_visual-5.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781892401874_kaluna_visual-2.jpg",
+        "url": "uploads/1781892401874_kaluna_visual-2.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1781892402096_kaluna_visual-4.jpg",
+        "url": "uploads/1781892402096_kaluna_visual-4.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1781892402307_kaluna_visual-3.jpg",
+        "url": "uploads/1781892402307_kaluna_visual-3.webp",
         "layout": "full",
         "padding": false
       }
@@ -1264,7 +1341,7 @@
     "tools": [],
     "featured": true,
     "mediaType": "image",
-    "mediaUrl": "uploads/1781891618093_File_Edit__77___Large_.jpg",
+    "mediaUrl": "uploads/1781891618093_File_Edit__77___Large_.webp",
     "gallery": [
       {
         "url": "uploads/1781891618121_File_Edit__64___Large_.jpg",
@@ -1277,12 +1354,12 @@
         "padding": true
       },
       {
-        "url": "uploads/1781891618176_File_Edit__76___Large_.jpg",
+        "url": "uploads/1781891618176_File_Edit__76___Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781891618203_File_Edit__21___Large_.jpg",
+        "url": "uploads/1781891618203_File_Edit__21___Large_.webp",
         "layout": "full",
         "padding": false
       },
@@ -1297,7 +1374,7 @@
         "padding": false
       },
       {
-        "url": "uploads/1781891618306_File_Edit__48___Large_.jpg",
+        "url": "uploads/1781891618306_File_Edit__48___Large_.webp",
         "layout": "full",
         "padding": false
       },
@@ -1312,47 +1389,47 @@
         "padding": false
       },
       {
-        "url": "uploads/1781891618404_File_Edit__68___Large_.jpg",
+        "url": "uploads/1781891618404_File_Edit__68___Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781891618447_File_Edit__73___Large_.jpg",
+        "url": "uploads/1781891618447_File_Edit__73___Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781891618478_File_Edit__17___Large_.jpg",
+        "url": "uploads/1781891618478_File_Edit__17___Large_.webp",
         "layout": "full",
         "padding": true
       },
       {
-        "url": "uploads/1781891618521_File_Edit__9___Large_.jpg",
+        "url": "uploads/1781891618521_File_Edit__9___Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781891618563_File_Edit__39___Large_.jpg",
+        "url": "uploads/1781891618563_File_Edit__39___Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781891618641_File_Edit__42___Large_.jpg",
+        "url": "uploads/1781891618641_File_Edit__42___Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781891618706_File_Edit__51___Large_.jpg",
+        "url": "uploads/1781891618706_File_Edit__51___Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781891618774_File_Edit__44___Large_.jpg",
+        "url": "uploads/1781891618774_File_Edit__44___Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781891618819_File_Edit__12___Large_.jpg",
+        "url": "uploads/1781891618819_File_Edit__12___Large_.webp",
         "layout": "full",
         "padding": false
       }
@@ -1371,15 +1448,15 @@
     ],
     "featured": true,
     "mediaType": "image",
-    "mediaUrl": "uploads/1781888684602_Kaluna_visual-2__Large_.png",
+    "mediaUrl": "uploads/1781888684602_Kaluna_visual-2__Large_.webp",
     "gallery": [
       {
-        "url": "uploads/1781888684671_Kaluna_visual-37__Large_.png",
+        "url": "uploads/1781888684671_Kaluna_visual-37__Large_.webp",
         "layout": "half",
         "padding": false
       },
       {
-        "url": "uploads/1781888684712_Kaluna_visual-41__Large_.png",
+        "url": "uploads/1781888684712_Kaluna_visual-41__Large_.webp",
         "layout": "half",
         "padding": false
       },
@@ -1389,22 +1466,22 @@
         "padding": true
       },
       {
-        "url": "uploads/1781888684772_Kaluna_visual-7__Large_.png",
+        "url": "uploads/1781888684772_Kaluna_visual-7__Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781888684798_Kaluna_visual-11__Large_.png",
+        "url": "uploads/1781888684798_Kaluna_visual-11__Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781888684827_Kaluna_visual-15__Large_.png",
+        "url": "uploads/1781888684827_Kaluna_visual-15__Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781888684887_Kaluna_visual-17__Large_.png",
+        "url": "uploads/1781888684887_Kaluna_visual-17__Large_.webp",
         "layout": "full",
         "padding": false
       },
@@ -1432,40 +1509,40 @@
     ],
     "featured": true,
     "mediaType": "image",
-    "mediaUrl": "uploads/1781888508942_kaluna_visual__25_of_47___Large_.jpg",
+    "mediaUrl": "uploads/1781888508942_kaluna_visual__25_of_47___Large_.webp",
     "gallery": [
       {
-        "url": "uploads/1781888508966_kaluna_visual__24_of_47___Large_.jpg",
+        "url": "uploads/1781888508966_kaluna_visual__24_of_47___Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781888508989_kaluna_visual__40_of_47___Large_.jpg",
+        "url": "uploads/1781888508989_kaluna_visual__40_of_47___Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781888509025_kaluna_visual__43_of_47___Large_.jpg",
+        "url": "uploads/1781888509025_kaluna_visual__43_of_47___Large_.webp",
         "layout": "full",
         "padding": true
       },
       {
-        "url": "uploads/1781888509049_kaluna_visual__2_of_47___Large_.jpg",
+        "url": "uploads/1781888509049_kaluna_visual__2_of_47___Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781888509083_kaluna_visual__7_of_47___Large_.jpg",
+        "url": "uploads/1781888509083_kaluna_visual__7_of_47___Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781888509120_kaluna_visual__10_of_47___Large_.jpg",
+        "url": "uploads/1781888509120_kaluna_visual__10_of_47___Large_.webp",
         "layout": "full",
         "padding": false
       },
       {
-        "url": "uploads/1781888509141_kaluna_visual__16_of_47___Large_.jpg",
+        "url": "uploads/1781888509141_kaluna_visual__16_of_47___Large_.webp",
         "layout": "full",
         "padding": false
       },
@@ -1475,7 +1552,7 @@
         "padding": false
       },
       {
-        "url": "uploads/1781888509186_kaluna_visual__22_of_47___Large_.jpg",
+        "url": "uploads/1781888509186_kaluna_visual__22_of_47___Large_.webp",
         "layout": "full",
         "padding": false
       }
@@ -1493,14 +1570,14 @@
     ],
     "featured": true,
     "mediaType": "image",
-    "mediaUrl": "uploads/1781888355170_Kaluna_visual-6__Large_.png",
+    "mediaUrl": "uploads/1781888355170_Kaluna_visual-6__Large_.webp",
     "gallery": [
       "uploads/1781888355214_Kaluna_visual-13__Large_.png",
       "uploads/1781888355241_Kaluna_visual-17__Large_.png",
       "uploads/1781888355271_Kaluna_visual-28__Large_.png",
       "uploads/1781888355301_Kaluna_visual-35__Large_.png",
-      "uploads/1781888355356_Kaluna_visual-2__Large_.png",
-      "uploads/1781888355437_Kaluna_visual-3__Large_.png",
+      "uploads/1781888355356_Kaluna_visual-2__Large_.webp",
+      "uploads/1781888355437_Kaluna_visual-3__Large_.webp",
       "uploads/1781888355525_Kaluna_visual-7__Large_.png",
       "uploads/1781888355577_Kaluna_visual-8__Large_.png"
     ]
@@ -1517,18 +1594,18 @@
     ],
     "featured": true,
     "mediaType": "image",
-    "mediaUrl": "uploads/1781888232154_Kaluna_visual__1_of_54___Large_.jpg",
+    "mediaUrl": "uploads/1781888232154_Kaluna_visual__1_of_54___Large_.webp",
     "gallery": [
       "uploads/1781888232176_Kaluna_visual__31_of_54___Large_.jpg",
-      "uploads/1781888232195_Kaluna_visual__41_of_54___Large_.jpg",
-      "uploads/1781888232213_Kaluna_visual__43_of_54___Large_.jpg",
-      "uploads/1781888232250_Kaluna_visual__44_of_54___Large_.jpg",
+      "uploads/1781888232195_Kaluna_visual__41_of_54___Large_.webp",
+      "uploads/1781888232213_Kaluna_visual__43_of_54___Large_.webp",
+      "uploads/1781888232250_Kaluna_visual__44_of_54___Large_.webp",
       "uploads/1781888232278_Kaluna_visual__8_of_54___Large_.jpg",
-      "uploads/1781888232307_Kaluna_visual__13_of_54___Large_.jpg",
+      "uploads/1781888232307_Kaluna_visual__13_of_54___Large_.webp",
       "uploads/1781888232333_Kaluna_visual__16_of_54___Large_.jpg",
-      "uploads/1781888232354_Kaluna_visual__18_of_54___Large_.jpg",
-      "uploads/1781888232372_Kaluna_visual__24_of_54___Large_.jpg",
-      "uploads/1781888232415_Kaluna_visual__25_of_54___Large_.jpg"
+      "uploads/1781888232354_Kaluna_visual__18_of_54___Large_.webp",
+      "uploads/1781888232372_Kaluna_visual__24_of_54___Large_.webp",
+      "uploads/1781888232415_Kaluna_visual__25_of_54___Large_.webp"
     ]
   },
   {
@@ -1543,20 +1620,20 @@
     ],
     "featured": true,
     "mediaType": "image",
-    "mediaUrl": "uploads/1781888029017_Kaluna_visual-52__35___Large_.png",
+    "mediaUrl": "uploads/1781888029017_Kaluna_visual-52__35___Large_.webp",
     "gallery": [
       "uploads/1781888029070_Kaluna_visual-52__50___Large_.png",
-      "uploads/1781888029113_Kaluna_visual-52__53___Large_.png",
-      "uploads/1781888029164_Kaluna_visual-52__2___Large_.png",
-      "uploads/1781888029230_Kaluna_visual-52__3___Large_.png",
+      "uploads/1781888029113_Kaluna_visual-52__53___Large_.webp",
+      "uploads/1781888029164_Kaluna_visual-52__2___Large_.webp",
+      "uploads/1781888029230_Kaluna_visual-52__3___Large_.webp",
       "uploads/1781888029270_Kaluna_visual-52__6___Large_.png",
       "uploads/1781888029329_Kaluna_visual-52__13___Large_.png",
       "uploads/1781888029369_Kaluna_visual-52__16___Large_.png",
       "uploads/1781888029403_Kaluna_visual-52__17___Large_.png",
-      "uploads/1781888029449_Kaluna_visual-52__20___Large_.png",
-      "uploads/1781888029495_Kaluna_visual-52__31___Large_.png",
+      "uploads/1781888029449_Kaluna_visual-52__20___Large_.webp",
+      "uploads/1781888029495_Kaluna_visual-52__31___Large_.webp",
       "uploads/1781888029521_Kaluna_visual-52__36___Large_.png",
-      "uploads/1781888029580_Kaluna_visual-52__44___Large_.png"
+      "uploads/1781888029580_Kaluna_visual-52__44___Large_.webp"
     ]
   },
   {
@@ -1573,12 +1650,12 @@
     "mediaType": "image",
     "mediaUrl": "uploads/1781887745212_Kaluna_visual-2__Large_.jpg",
     "gallery": [
-      "uploads/1781887745283_Kaluna_visual-29__Large_.jpg",
-      "uploads/1781887745344_Kaluna_visual-39__Large_.jpg",
+      "uploads/1781887745283_Kaluna_visual-29__Large_.webp",
+      "uploads/1781887745344_Kaluna_visual-39__Large_.webp",
       "uploads/1781887745384_Kaluna_visual-6__Large_.jpg",
-      "uploads/1781887745422_Kaluna_visual-10__Large_.jpg",
-      "uploads/1781887745453_Kaluna_visual-15__Large_.jpg",
-      "uploads/1781887745490_Kaluna_visual-20__Large_.jpg",
+      "uploads/1781887745422_Kaluna_visual-10__Large_.webp",
+      "uploads/1781887745453_Kaluna_visual-15__Large_.webp",
+      "uploads/1781887745490_Kaluna_visual-20__Large_.webp",
       "uploads/1781887745552_Kaluna_visual-22__Large_.jpg"
     ]
   },
@@ -1594,13 +1671,13 @@
     ],
     "featured": true,
     "mediaType": "image",
-    "mediaUrl": "uploads/1781887537361_Kaluna_visual-1__Large_.jpg",
+    "mediaUrl": "uploads/1781887537361_Kaluna_visual-1__Large_.webp",
     "gallery": [
-      "uploads/1781887537397_Kaluna_visual-7__Large_.jpg",
-      "uploads/1781887537433_Kaluna_visual-16__Large_.jpg",
-      "uploads/1781887537461_Kaluna_visual-17__Large_.jpg",
-      "uploads/1781887537504_Kaluna_visual-25__Large_.jpg",
-      "uploads/1781887537566_Kaluna_visual-31__Large_.jpg"
+      "uploads/1781887537397_Kaluna_visual-7__Large_.webp",
+      "uploads/1781887537433_Kaluna_visual-16__Large_.webp",
+      "uploads/1781887537461_Kaluna_visual-17__Large_.webp",
+      "uploads/1781887537504_Kaluna_visual-25__Large_.webp",
+      "uploads/1781887537566_Kaluna_visual-31__Large_.webp"
     ]
   }
 ]

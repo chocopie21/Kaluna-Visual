@@ -19,6 +19,7 @@ const normalizeProjectList = (list = []) =>
   list.map((proj) => ({
     ...proj,
     mediaUrl: normalizeAssetPath(proj.mediaUrl),
+    poster: normalizeAssetPath(proj.poster),
     gallery: Array.isArray(proj.gallery) ? proj.gallery.map(normalizeAssetPath) : []
   }));
 
@@ -609,6 +610,8 @@ const AdminPanel = ({ isOpen, onClose, projects = [], onUpdateProjects, addToast
 
       if (editingProject) {
         projectData.id = editingProject.id;
+        if (editingProject.poster) projectData.poster = editingProject.poster;
+        if (editingProject.caseStudy) projectData.caseStudy = editingProject.caseStudy;
       }
 
       let saveSuccess = false;

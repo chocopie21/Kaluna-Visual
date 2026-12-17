@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { flushSync } from 'react-dom';
-import { AlertTriangle, ArrowUpRight, Menu, X, Sun, Moon, Pause, Play } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Menu, X, Sun, Moon } from 'lucide-react';
 import PortfolioGrid from './components/PortfolioGrid';
 import Preloader from './components/Preloader';
 import ScrollVelocity from './components/ScrollVelocity';
@@ -91,6 +91,7 @@ const normalizeProjects = (list = []) =>
   list.map((proj) => ({
     ...proj,
     mediaUrl: normalizeAssetPath(proj.mediaUrl),
+    poster: normalizeAssetPath(proj.poster),
     gallery: Array.isArray(proj.gallery) ? proj.gallery.map(normalizeAssetPath) : []
   }));
 
@@ -528,10 +529,32 @@ function App() {
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1024);
   const [lanyardReady, setLanyardReady] = useState(false);
   const lanyardWrapperRef = useRef(null);
+  const scrollProgressRef = useRef(null);
   const [isLanyardIntersecting, setIsLanyardIntersecting] = useState(true);
-  const [isMarqueePaused, setIsMarqueePaused] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
+
+  // Zero-rerender crimson reading progress bar at top of viewport
+  useEffect(() => {
+    let rafId = 0;
+    const updateProgress = () => {
+      rafId = 0;
+      const bar = scrollProgressRef.current;
+      if (!bar) return;
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+      bar.style.transform = `scaleX(${ratio})`;
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateProgress);
+    };
+    updateProgress();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
 
   useEffect(() => {
     const checkViewport = () => {
@@ -622,7 +645,7 @@ function App() {
       ([entry]) => {
         setIsLanyardIntersecting(entry.isIntersecting);
       },
-      { root: null, rootMargin: '1600px', threshold: 0 }
+      { root: null, rootMargin: '200px', threshold: 0 }
     );
 
     const currentWrapper = lanyardWrapperRef.current;
@@ -885,6 +908,10 @@ function App() {
 
   return (
     <div className="app-wrapper">
+      <div className="scroll-progress-track" aria-hidden="true">
+        <div ref={scrollProgressRef} className="scroll-progress-bar" />
+      </div>
+
       {mountError && (
         <div className="mount-error-banner" role="alert">
           <div className="container mount-error-inner">
@@ -1019,7 +1046,7 @@ function App() {
           <div className="hero-lanyard-alignment-container">
             <div className="container hero-lanyard-inner">
               <div ref={lanyardWrapperRef} className="hero-lanyard-wrapper">
-                {!isMobile && lanyardReady && isLanyardIntersecting && (
+                {!isMobile && lanyardReady && isLanyardIntersecting && !isProjectModalOpen && !isAdminOpen && (
                   <ErrorBoundary fallback={null}>
                     <Suspense fallback={null}>
                       <Lanyard
@@ -1045,14 +1072,6 @@ function App() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
               >
-                <div className="hero-status-row">
-                  <div className="hero-status-pill">
-                    <span className="hero-status-dot" aria-hidden="true" />
-                    <span>{t.hero.availability}</span>
-                  </div>
-                  <span className="hero-lanyard-tag num">{t.hero.lanyardHint}</span>
-                </div>
-
                 <p className="hero-role-lead">{t.hero.role}</p>
                 <p className="hero-summary-copy">{t.hero.summary}</p>
 
@@ -1136,51 +1155,25 @@ function App() {
               <span className="marquee-caption num">
                 {lang === 'id' ? 'EKOSISTEM & PERANGKAT PRODUKSI' : 'CREATIVE & PRODUCTION STACK'}
               </span>
-              <button
-                type="button"
-                className="marquee-pause-btn"
-                onClick={() => setIsMarqueePaused(prev => !prev)}
-                aria-pressed={isMarqueePaused}
-              >
-                {isMarqueePaused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
-                <span>{isMarqueePaused ? (lang === 'id' ? 'Putar' : 'Play') : (lang === 'id' ? 'Jeda' : 'Pause')}</span>
-              </button>
             </div>
 
-            <div
-              className={`marquee-track-shell ${isMarqueePaused ? 'is-paused' : ''}`}
-              onMouseEnter={() => setIsMarqueePaused(true)}
-              onMouseLeave={() => setIsMarqueePaused(false)}
-              onFocusCapture={() => setIsMarqueePaused(true)}
-              onBlurCapture={() => setIsMarqueePaused(false)}
-            >
-              {isMarqueePaused ? (
-                <div className="container marquee-static-row">
-                  {toolsMarquee.map((tool, idx) => (
-                    <div key={idx} className="scroll-logo-node marquee-static-item">
-                      {tool.node}
-                      <span>{tool.title}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <ScrollVelocity
-                  texts={[
-                    <div key="row-1" className="marquee-inline-row">
-                      {toolsMarquee.map((tool, idx) => (
-                        <div key={idx} className="scroll-logo-node marquee-brand-pill">
-                          {tool.node}
-                          <span className="marquee-brand-name">{tool.title}</span>
-                        </div>
-                      ))}
-                    </div>
-                  ]}
-                  velocity={38}
-                  numCopies={6}
-                  damping={50}
-                  stiffness={220}
-                />
-              )}
+            <div className="marquee-track-shell">
+              <ScrollVelocity
+                texts={[
+                  <div key="row-1" className="marquee-inline-row">
+                    {toolsMarquee.map((tool, idx) => (
+                      <div key={idx} className="scroll-logo-node marquee-brand-pill">
+                        {tool.node}
+                        <span className="marquee-brand-name">{tool.title}</span>
+                      </div>
+                    ))}
+                  </div>
+                ]}
+                velocity={38}
+                numCopies={6}
+                damping={50}
+                stiffness={220}
+              />
             </div>
           </div>
         </section>

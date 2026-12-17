@@ -1,18 +1,18 @@
 {
   "version": 2,
-  "totalViews": 10,
-  "totalClicks": 0,
+  "totalViews": 23,
+  "totalClicks": 16,
   "dailyViews": [
     0,
     0,
     0,
     10,
-    0,
+    13,
     0,
     0
   ],
   "deviceCounts": {
-    "desktop": 10,
+    "desktop": 23,
     "mobile": 0
   },
   "deviceShare": {
@@ -20,7 +20,7 @@
     "mobile": 0
   },
   "sourceCounts": {
-    "direct": 10,
+    "direct": 23,
     "social": 0,
     "search": 0
   },
@@ -29,6 +29,15 @@
     "social": 0,
     "search": 0
   },
-  "projectClicks": {},
-  "categoryViews": {}
+  "projectClicks": {
+    "1797497866328": 4,
+    "1795548688501": 2,
+    "1797515185896": 7,
+    "1784500846775": 1,
+    "1784316073493": 2
+  },
+  "categoryViews": {
+    "web": 13,
+    "videography": 3
+  }
 }
