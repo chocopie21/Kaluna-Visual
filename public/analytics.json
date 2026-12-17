@@ -1,1 +1,34 @@
-{}
+{
+  "version": 2,
+  "totalViews": 10,
+  "totalClicks": 0,
+  "dailyViews": [
+    0,
+    0,
+    0,
+    10,
+    0,
+    0,
+    0
+  ],
+  "deviceCounts": {
+    "desktop": 10,
+    "mobile": 0
+  },
+  "deviceShare": {
+    "desktop": 100,
+    "mobile": 0
+  },
+  "sourceCounts": {
+    "direct": 10,
+    "social": 0,
+    "search": 0
+  },
+  "sourceShare": {
+    "direct": 100,
+    "social": 0,
+    "search": 0
+  },
+  "projectClicks": {},
+  "categoryViews": {}
+}

@@ -1,15 +1,29 @@
 [
   {
-    "id": "1797497866328",
-    "title": "RuangFrame",
-    "category": "photography",
+    "id": "1797515185896",
+    "title": "EVENTIX",
+    "category": "web",
     "description": "",
     "client": "",
     "date": "",
     "tools": [],
     "featured": true,
     "mediaType": "image",
-    "mediaUrl": "/uploads/1797497866256_Screenshot_2026-12-17_155721.webp",
+    "mediaUrl": "/uploads/1797515185851_Screenshot_2026-12-17_204550.webp",
+    "gallery": [],
+    "liveUrl": "https://eventix-konser.infinityfreeapp.com/"
+  },
+  {
+    "id": "1797497866328",
+    "title": "RuangFrame",
+    "category": "web",
+    "description": "",
+    "client": "",
+    "date": "",
+    "tools": [],
+    "featured": true,
+    "mediaType": "image",
+    "mediaUrl": "uploads/1797497866256_Screenshot_2026-12-17_155721.webp",
     "gallery": [],
     "backgroundColor": "",
     "liveUrl": "https://studio-cull.vercel.app/"
